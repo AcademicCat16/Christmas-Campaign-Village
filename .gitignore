@@ -1,0 +1,24 @@
+# Private and source material — never publish
+Resources/
+private/
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.docx
+*.pptx
+*.pdf
+*.dump
+*.sql.gz
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/seed_production.sql
+# Build / tooling
+node_modules/
+dist/
+.pg-test/
+tests/output/
+test-results/
+*.tsbuildinfo

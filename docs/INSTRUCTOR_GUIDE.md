@@ -1,0 +1,76 @@
+# Instructor guide
+
+## Signing in
+
+Open `#/instructor`. In **live** mode, sign in with the e-mail and password of your Supabase instructor account
+(e-mail + password only — no magic links). Your password is never stored by this app, in GitHub or in the browser's
+localStorage; Supabase keeps the session token. In **demo** mode, use **Enter the demo dashboard**.
+
+### Creating the instructor account (once, live mode only — you do this yourself)
+
+1. Supabase dashboard → Authentication → Users → **Add user** → *Create new user* with your e-mail and a password
+   you choose. Tick “Auto confirm user”. Do not paste this password into chat or any file.
+2. Supabase dashboard → SQL editor, run (with your own e-mail):
+   ```sql
+   insert into instructors (email, user_id)
+   select lower(email), id from auth.users where lower(email) = lower('you@example.edu')
+   on conflict (email) do update set user_id = excluded.user_id;
+   ```
+3. Sign in at `#/instructor`. The header shows the server time; if you are not listed, the dashboard refuses access.
+
+## Before a session
+
+- **A · Sessions** — every real session starts **closed**. Press **Open** when the presentations begin; **Pause**
+  freezes submissions (students can still look around); **Close** ends it. A closed session that already has
+  responses shows **Reopen**. A *block reason* hides a session from students with your message (empty = unblock).
+- Students enter at the public URL → choose the session → Festival Pass.
+
+## During a session
+
+- **B · Attendance & Extra Credit** — who entered, how many of their eligible evaluations they finished, whether
+  they ranked, and the participation status. Guests (other classes) are marked. **Allow ranking** lets a student
+  who missed a presentation rank without evaluating every group; you give a reason, and it is exported.
+- **C · Group Performance** — per-group means for every question and category, SD, median, n; filter by all /
+  presenting section / guests.
+- **D · Visual Analytics** — overall and category charts, question heat map, rating distribution, evaluator
+  composition, completion progress, ranking score and first-place votes.
+- **E · Ranking Results** — normalized Borda table with ties flagged; filters for audience and full ballots.
+- **G · Data Quality** — rapid, straight-line and extreme responses. These are signals for your judgment; nothing
+  is removed automatically.
+
+## Awards
+
+**F · Awards** proposes the four awards per session with flags (ties, low counts). Pick the winner for each; a
+choice different from the proposal needs a reason. **Approve award snapshot** freezes the public payload (award,
+group, client, building — no scores, no names of evaluators). **Privately preview ceremony** shows it to you only.
+**Revoke approval** withdraws it. The reveal time (default **Fri Dec 11, 2026, 6:00 PM ET**) can be changed here
+until the reveal happens; after the reveal, approval, revocation and time changes are locked.
+
+## Exports
+
+**H · Export Center** downloads `Christmas_Campaign_Village_Results.xlsx` with nine sheets:
+`01_Session_Summary`, `02_Group_Scores`, `03_Individual_Evaluations`, `04_Ranking_Results`,
+`05_Individual_Ballots`, `06_Attendance`, `07_Guest_Extra_Credit`, `08_Awards`, `09_Group_Membership` — plus a CSV of
+each sheet. Times are Eastern Time, headers are frozen and filterable, and text cells are protected against
+spreadsheet formula injection. These files contain student names and responses: keep them private.
+
+## Demo controls
+
+In demo mode, **Reset demo** restores the sample data and **Clear demo responses** empties the village. Demo data
+lives only in that browser.
+
+## Operational tasks
+
+| Task | How |
+|---|---|
+| **Review the roster import** | Run `npm run import-data`; open `private/roster_audit.csv` (one row per student, source and status) and `private/unresolved_information.md`. |
+| **Review membership cross-validation** | `private/group_membership_audit.csv` (per student: grade-sheet group, Blackboard group, status) and `group_membership_summary.csv` (per group). See [GROUP_MEMBERSHIP_VALIDATION.md](GROUP_MEMBERSHIP_VALIDATION.md). |
+| **Resolve an identity discrepancy** | If two spellings are the same person, add the pair to `private/confirmed_aliases.json` and re-run the import. Never merge by guess; the importer has no fuzzy matching. |
+| **Correct a group membership** | Fix the grade sheet (the primary source) and re-run the import; or, once live, in the Supabase SQL editor: `update group_members set group_id = '2241-02-g3' where student_id = '<uuid>';` (always the composite group id). Ids stay stable through `private/id_map.json`. |
+| **Update client information** | Edit `scripts/config/clients.ts` (name, category, one-line description, building style), re-run the import, and once live `update clients set description = '…' where group_id = '2241-02-g8';`. |
+| **Open / close sessions** | Dashboard A · Sessions. Real sessions start closed. |
+| **Review results** | Dashboard C, D, E and G. |
+| **Export grading reports** | Dashboard H · Export Center (workbook + CSVs). |
+| **Approve awards** | Dashboard F; reasons required for overrides. |
+| **Schedule the Friday reveal** | Dashboard F · reveal time (default Fri Dec 11, 2026, 6:00 PM ET). |
+| **Restrict public access after the event** | Close all four sessions (the name list then disappears from the public API). To take the site down entirely: GitHub → Settings → Pages → *Unpublish site*, or make the repository private. To keep only the reveal, leave sessions closed. Export, then delete the response tables when grades are final (see PRIVACY_REVIEW.md). |

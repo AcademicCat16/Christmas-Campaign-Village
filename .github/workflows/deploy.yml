@@ -1,0 +1,53 @@
+# Builds, tests and publishes the DEMO build to GitHub Pages.
+# The build has no Supabase settings, so it always runs in DEMO mode with fictional data.
+# Switching to live mode is a separate, instructor-approved step (see docs/DEPLOYMENT.md).
+name: Test and deploy (demo)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: the publish check scans every commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:db
+      - run: npm run build
+      - name: Publish-safety check (history, tracked files, built site)
+        run: npm run check:publish -- --require-dist
+      - name: Browser tests (installed Google Chrome)
+        run: npm run test:e2e
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
