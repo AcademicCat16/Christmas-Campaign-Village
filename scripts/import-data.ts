@@ -323,7 +323,7 @@ for (const s of SESSIONS) {
 }
 for (const e of schedule) {
   const s = SESSIONS.find((x) => x.section === e.section && x.day === e.day)!
-  sql.push(`insert into session_groups (session_id, group_id, presentation_order) values (${q(s.id)}, ${q(groupId(e.section, e.group))}, ${e.order}) on conflict (session_id, group_id) do update set presentation_order = excluded.presentation_order;`)
+  sql.push(`insert into session_groups (session_id, group_id, course_code, presentation_order) values (${q(s.id)}, ${q(groupId(e.section, e.group))}, 'MKTG 2241-${e.section}', ${e.order}) on conflict (session_id, group_id) do update set presentation_order = excluded.presentation_order;`)
 }
 sql.push('commit;')
 await writeFile(path.join(PRIV, 'seed_production.sql'), sql.join('\n') + '\n')

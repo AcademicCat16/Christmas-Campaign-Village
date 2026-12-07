@@ -1,7 +1,8 @@
-# Builds, tests and publishes the DEMO build to GitHub Pages.
-# The build has no Supabase settings, so it always runs in DEMO mode with fictional data.
-# Switching to live mode is a separate, instructor-approved step (see docs/DEPLOYMENT.md).
-name: Test and deploy (demo)
+# Builds, tests and publishes the site to GitHub Pages.
+# Tests (unit, database, browser) always run against the DEMO build with fictional data, so CI never touches production.
+# The published build is LIVE only when the repository variable VITE_APP_MODE is "live" and the Supabase URL variable and
+# publishable-key secret are set (see docs/DEPLOYMENT.md); otherwise the demo build is published.
+name: Test and deploy
 
 on:
   push:
@@ -33,11 +34,25 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run test:db
-      - run: npm run build
-      - name: Publish-safety check (history, tracked files, built site)
+      - name: Build (demo, for browser tests)
+        run: npm run build
+      - name: Publish-safety check (history, tracked files, demo build)
         run: npm run check:publish -- --require-dist
-      - name: Browser tests (installed Google Chrome)
+      - name: Browser tests (installed Google Chrome, demo build)
         run: npm run test:e2e
+      - name: Build (live) when configured
+        if: vars.VITE_APP_MODE == 'live'
+        env:
+          VITE_APP_MODE: live
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          node scripts/check-live-env.mjs
+          rm -rf dist
+          npm run build
+          node scripts/check-live-env.mjs --dist
+      - name: Publish-safety check (published build)
+        run: npm run check:publish -- --require-dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
