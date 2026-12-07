@@ -64,8 +64,18 @@ another instructor later, repeat these steps:
 
 ## Awards
 
-**F · Awards** proposes the four awards per session with flags (ties, low counts). Pick the winner for each; a
-choice different from the proposal needs a reason. **Approve award snapshot** freezes the public payload (award,
+**E · Ranking Results** has **Section A**, four People's Choice leaderboards (one per session, with guest-only,
+presenting-section-only and full-ballot-only views), and **Section B**, the Grand Award leaderboard of all 14 groups:
+class, day, group, client, evaluator count, Creative Impact, Real-World Potential and overall means, all category
+means, SD, median, guest-only and presenting-section-only means. Sort by any of the three criteria; filter by class
+or session for diagnosis — filters never change the 14-group competition. Review the flags and the per-session
+audience table before approving: different audiences may rate differently, and scores are not standardized.
+
+**F · Awards** (Section C) lists exactly seven categories: four session People's Choice Awards and three
+festival-wide Grand Awards, each with its proposal and flags. Every category needs a decision — a winner, or "No
+award" with a reason. A choice different from a unique proposal (override or tie resolution) needs a reason, and
+approving before all four sessions have concluded needs a recorded reason; the best time to approve is Friday after
+the last session and before 6 PM ET. **Approve award snapshot** freezes the public payload (award,
 group, client, building — no scores, no names of evaluators). **Privately preview ceremony** shows it to you only.
 **Revoke approval** withdraws it. The reveal time (default **Fri Dec 11, 2026, 6:00 PM ET**) can be changed here
 until the reveal happens; after the reveal, approval, revocation and time changes are locked.
@@ -74,7 +84,7 @@ until the reveal happens; after the reveal, approval, revocation and time change
 
 **H · Export Center** downloads `Christmas_Campaign_Village_Results.xlsx` with nine sheets:
 `01_Session_Summary`, `02_Group_Scores`, `03_Individual_Evaluations`, `04_Ranking_Results`,
-`05_Individual_Ballots`, `06_Attendance`, `07_Guest_Extra_Credit`, `08_Awards`, `09_Group_Membership` — plus a CSV of
+`05_Individual_Ballots`, `06_Attendance`, `07_Guest_Extra_Credit`, `08_Awards` (seven rows: award, SESSION/FESTIVAL scope, competition scope, winning section, day, group, client, score, count, approval status, reveal time, override reason), `09_Group_Membership`, `10_Grand_Award_Leaderboard` (all 14 groups with the Grand Award statistics) — plus a CSV of
 each sheet. Times are Eastern Time, headers are frozen and filterable, and text cells are protected against
 spreadsheet formula injection. These files contain student names and responses: keep them private.
 

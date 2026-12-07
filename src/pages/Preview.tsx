@@ -10,8 +10,8 @@ import { backend } from '../backend/index.ts'
 import { PreviewBackend } from '../backend/previewBackend.ts'
 import { previewStore } from '../lib/identity.ts'
 import { VillageEnvContext, type VillageEnv } from '../lib/env.ts'
-import type { PublicAwards, RevealState, Village } from '../lib/types.ts'
-import { AWARDS } from '../lib/scoring.ts'
+import type { PublicAward, PublicAwards, RevealState, Village } from '../lib/types.ts'
+import { PEOPLES_CHOICE, GRAND_AWARDS } from '../lib/scoring.ts'
 import { DEMO_GROUPS, DEMO_SESSIONS } from '../backend/demoData.ts'
 import { VillagePage } from './VillagePage.tsx'
 import { WinnersReveal } from './WinnersReveal.tsx'
@@ -78,16 +78,24 @@ export function PreviewVillage({ sessionId }: { sessionId: string }) {
   )
 }
 
-/** Clearly fictional results, used only to rehearse the ceremony animation. Never sent anywhere. */
+/**
+ * Clearly fictional results in the final seven-award structure (four session People's Choice + three Grand Awards),
+ * used only to rehearse the ceremony. Built from the fictional demo groups; never sent anywhere. One fictional group
+ * wins twice, to rehearse the case where a People's Choice winner also wins a Grand Award.
+ */
 export function rehearsalAwards(): PublicAwards {
+  const fict = (g: typeof DEMO_GROUPS[number], key: PublicAward['key'], title: string, scope: PublicAward['scope']): PublicAward => ({
+    key, scope, title, groupNumber: g.number, groupId: g.id, client: `${g.client} (fictional)`, style: g.style, courseCode: g.courseCode,
+    day: DEMO_SESSIONS.find((s) => s.id === g.sessionId)!.day,
+  })
+  const firstOf = (sid: string) => DEMO_GROUPS.filter((g) => g.sessionId === sid).sort((a, b) => a.order - b.order)[0]
+  const byId = (id: string) => DEMO_GROUPS.find((g) => g.id === id)!
+  const grandWinners = [byId('2241-01-g7'), byId('2241-02-g5'), firstOf('tue-01')]
   return {
-    sessions: DEMO_SESSIONS.map((s) => {
-      const groups = DEMO_GROUPS.filter((g) => g.sessionId === s.id).sort((a, b) => a.order - b.order)
-      return {
-        id: s.id, label: `${s.label} (fictional)`, courseCode: s.courseCode,
-        awards: AWARDS.map((a, i) => { const g = groups[i % groups.length]; return { key: a.key, title: a.title, groupNumber: g.number, groupId: g.id, client: `${g.client} (fictional)`, style: g.style } }),
-      }
-    }),
+    version: 2,
+    sessions: DEMO_SESSIONS.map((s) => ({ id: s.id, label: `${s.label} (fictional)`, courseCode: s.courseCode, day: s.day,
+      awards: [fict(firstOf(s.id), PEOPLES_CHOICE.key, PEOPLES_CHOICE.title, 'SESSION')] })),
+    grand: GRAND_AWARDS.map((a, i) => fict(grandWinners[i], a.key, a.title, 'FESTIVAL')),
   }
 }
 
@@ -107,7 +115,7 @@ export function PreviewAwards() {
           <button key={k} type="button" className={`btn small${stage === k ? ' primary' : ''}`} aria-pressed={stage === k} onClick={() => { setStage(k); setRound((r) => r + 1) }}>{t}</button>
         ))}
       </div>
-      {stage === 'released' && <p className="notice gold center">Rehearsal only: these winners and clients are fictional. Nothing is approved or published, and the real reveal time is unchanged.</p>}
+      {stage === 'released' && <p className="notice gold center">Rehearsal only: all seven winners (four People’s Choice Awards and three Grand Awards) and their clients are fictional. Nothing is approved or published, and the real reveal time is unchanged.</p>}
       <WinnersReveal key={round} rehearsal={st} />
     </div>
   )

@@ -90,38 +90,104 @@ export function topWithTies<T>(items: T[], value: (t: T) => number | null): { wi
   return { winners: items.filter((t) => { const v = value(t); return v !== null && Math.abs(v - best) <= EPS }), value: best }
 }
 
+// ---------------------------------------------------------------- Awards (Mission 05: exactly seven categories)
+// SESSION scope: one People's Choice Award per presentation session (four sessions → four awards), from that session's
+// ranking ballots only. FESTIVAL scope: three Grand Awards, each comparing ALL presenting groups of both classes and
+// both days (14 groups) on a group-level evaluation mean. No other award exists.
 export type AwardKey = 'peoples_choice' | 'creative_excellence' | 'business_impact' | 'campaign_of_season'
-export const AWARDS: { key: AwardKey; title: string; basis: string; blurb: string }[] = [
-  { key: 'peoples_choice', title: "People's Choice Award", basis: 'Highest mean normalized ranking score', blurb: 'The audience’s favorite campaign of the evening.' },
-  { key: 'creative_excellence', title: 'Creative Excellence Award', basis: 'Highest mean Creative Impact score', blurb: 'For the most imaginative, scroll-stopping ideas.' },
-  { key: 'business_impact', title: 'Business Impact Award', basis: 'Highest mean Real-World Potential score', blurb: 'For the campaign most likely to help its client thrive.' },
-  { key: 'campaign_of_season', title: 'Campaign of the Season', basis: 'Highest mean overall evaluation score', blurb: 'The best-loved campaign across all ten questions.' },
+export type GrandKey = Exclude<AwardKey, 'peoples_choice'>
+export type AwardScope = 'SESSION' | 'FESTIVAL'
+export interface AwardMeta { key: AwardKey; scope: AwardScope; title: string; basis: string; blurb: string }
+export const PEOPLES_CHOICE: AwardMeta = { key: 'peoples_choice', scope: 'SESSION', title: "People's Choice Award", basis: 'Highest mean normalized Borda ranking score among the groups presenting in this session', blurb: 'The audience’s favorite campaign of this presentation session.' }
+export const GRAND_AWARDS: (AwardMeta & { key: GrandKey })[] = [
+  { key: 'creative_excellence', scope: 'FESTIVAL', title: 'Creative Excellence Award', basis: 'Highest group mean Creative Impact score, (Q1 + Q2) / 2, among all presenting groups', blurb: 'For outstanding campaign creativity and attention-generating content.' },
+  { key: 'business_impact', scope: 'FESTIVAL', title: 'Business Impact Award', basis: 'Highest group mean Real-World Potential score, (Q5 + Q6) / 2, among all presenting groups', blurb: 'For a campaign the audience saw as especially practical, with strong potential to help its client succeed.' },
+  { key: 'campaign_of_season', scope: 'FESTIVAL', title: 'Campaign of the Season', basis: 'Highest group mean overall evaluation score (mean of Q1–Q10) among all presenting groups', blurb: 'The strongest overall campaign on the audience evaluation — the top evaluation-based honor of the showcase.' },
 ]
+export const AWARDS: AwardMeta[] = [PEOPLES_CHOICE, ...GRAND_AWARDS]
+/** Award categories in the ceremony: one People's Choice per session plus the three Grand Awards (4 + 3 = 7). */
+export const awardCategoryCount = (sessionCount: number) => sessionCount + GRAND_AWARDS.length
 
-export interface ProposedAward { key: AwardKey; winners: string[]; value: number | null; flags: string[] }
+export interface ProposedAward {
+  key: AwardKey; scope: AwardScope; sessionId: string | null
+  winners: string[]; value: number | null; /** ballots (People's Choice) or evaluators (Grand) behind the proposed winner */ count: number | null; flags: string[]
+}
 export const LOW_N = 5
+/** guest-share gap between sessions (percentage points) and session-mean gap (rating points) that trigger a review flag */
+export const COMPOSITION_GAP = 25
+export const TENDENCY_GAP = 10
+type Label = (groupId: string) => string
+const tieFlag = (ids: string[], label: Label) => `Exact tie between ${ids.map(label).join(' and ')} — instructor decision needed (never broken by group number)`
 
-export function proposeAwards(groupIds: string[], evals: EvalRecord[], ballots: Ballot[]): ProposedAward[] {
-  const gs = groupScores(evals, groupIds)
-  const rk = rankingResults(ballots, groupIds)
-  const common: string[] = []
-  const missing = gs.filter((g) => g.n === 0).map((g) => g.groupId)
-  if (missing.length) common.push(`No evaluations yet for ${missing.join(', ')}`)
-  const lowN = gs.filter((g) => g.n > 0 && g.n < LOW_N).map((g) => `${g.groupId} (n=${g.n})`)
-  if (lowN.length) common.push(`Very low evaluator count: ${lowN.join(', ')}`)
-  const mk = (key: AwardKey, pick: { winners: { groupId: string }[]; value: number | null }, extra: string[] = []): ProposedAward => {
-    const flags = [...common, ...extra]
-    if (pick.winners.length > 1) flags.push(`Exact tie between ${pick.winners.map((w) => w.groupId).join(' and ')} — instructor decision needed`)
-    if (!pick.winners.length) flags.push('Insufficient data — no winner can be proposed')
-    return { key, winners: pick.winners.map((w) => w.groupId), value: pick.value, flags }
+/** People's Choice for ONE session: only that session's ballots, only that session's groups. */
+export function proposePeoplesChoice(sessionId: string, groupIds: string[], ballots: Ballot[], label: Label = (g) => g): ProposedAward {
+  const own = ballots.filter((b) => b.sessionId === sessionId)
+  const rk = rankingResults(own, groupIds)
+  const pick = topWithTies(rk, (r) => r.meanNormalized)
+  const flags: string[] = []
+  const used = own.filter((b) => b.order.length >= 2).length
+  if (used === 0) flags.push('No comparative ranking ballots for this session — no winner can be proposed')
+  else if (used < LOW_N) flags.push(`Only ${used} comparative ballot(s)`)
+  const none = rk.filter((r) => r.eligibleBallots === 0).map((r) => label(r.groupId))
+  if (used > 0 && none.length) flags.push(`No eligible ballots for ${none.join(', ')}`)
+  if (pick.winners.length > 1) flags.push(tieFlag(pick.winners.map((w) => w.groupId), label))
+  const single = pick.winners.length === 1 ? pick.winners[0] : null
+  return { key: 'peoples_choice', scope: 'SESSION', sessionId, winners: pick.winners.map((w) => w.groupId), value: pick.value, count: single?.eligibleBallots ?? null, flags }
+}
+
+export interface GrandEntry { groupId: string; sessionId: string }
+export interface GrandRow extends GroupScore {
+  sessionId: string; creative: number | null; realWorld: number | null
+  guests: { n: number; mean: number | null }; presenting: { n: number; mean: number | null }
+}
+export const GRAND_VALUE: Record<GrandKey, (r: GrandRow) => number | null> = {
+  creative_excellence: (r) => r.creative, business_impact: (r) => r.realWorld, campaign_of_season: (r) => r.overall.mean,
+}
+export interface SessionTendency { sessionId: string; n: number; guestShare: number | null; meanOverall: number | null }
+export interface GrandAnalysis { rows: GrandRow[]; awards: ProposedAward[]; flags: string[]; sessions: SessionTendency[] }
+
+/**
+ * Grand Awards over every presenting group (entries = one per group with the session it presented in). Each group is
+ * keyed by its unique id (e.g. 2241-01-g4 ≠ 2241-02-g4), so repeated group numbers across sections never merge.
+ * Group means use valid evaluations only; missing evaluations are never zero; no standardization or trimming.
+ */
+export function analyzeGrand(entries: GrandEntry[], evals: EvalRecord[], opts: { incompleteSessions?: string[]; label?: Label } = {}): GrandAnalysis {
+  const label = opts.label ?? ((g: string) => g)
+  const rows: GrandRow[] = entries.map(({ groupId, sessionId }) => {
+    const es = evals.filter((e) => e.groupId === groupId && e.sessionId === sessionId)
+    const all = groupScores(es, [groupId])[0], gu = groupScores(es, [groupId], 'guests')[0], pr = groupScores(es, [groupId], 'presenting')[0]
+    return { ...all, sessionId, creative: all.catMeans[0], realWorld: all.catMeans[2], guests: { n: gu.n, mean: gu.overall.mean }, presenting: { n: pr.n, mean: pr.overall.mean } }
+  })
+  const sessionIds = [...new Set(entries.map((e) => e.sessionId))]
+  const sessions: SessionTendency[] = sessionIds.map((sid) => {
+    const groupIds = new Set(entries.filter((e) => e.sessionId === sid).map((e) => e.groupId))
+    const es = evals.filter((e) => e.sessionId === sid && groupIds.has(e.groupId) && isComplete(e.ratings))
+    return { sessionId: sid, n: es.length, guestShare: es.length ? (es.filter((e) => e.isGuest).length / es.length) * 100 : null, meanOverall: mean(es.map((e) => overallScore(e.ratings))) }
+  })
+  const flags: string[] = []
+  for (const s of opts.incompleteSessions ?? []) flags.push(`Incomplete presentation session: ${s}`)
+  const missing = rows.filter((r) => r.n === 0).map((r) => label(r.groupId))
+  if (missing.length) flags.push(`Missing evaluations (not counted as zero; cannot win): ${missing.join(', ')}`)
+  const lowN = rows.filter((r) => r.n > 0 && r.n < LOW_N).map((r) => `${label(r.groupId)} (n=${r.n})`)
+  if (lowN.length) flags.push(`Very small evaluator count: ${lowN.join(', ')}`)
+  const shares = sessions.filter((s) => s.guestShare !== null)
+  if (shares.length > 1) {
+    const lo = shares.reduce((a, b) => (b.guestShare! < a.guestShare! ? b : a)), hi = shares.reduce((a, b) => (b.guestShare! > a.guestShare! ? b : a))
+    if (hi.guestShare! - lo.guestShare! >= COMPOSITION_GAP) flags.push(`Audience composition differs: guest share of evaluations ranges from ${lo.guestShare!.toFixed(0)}% (${lo.sessionId}) to ${hi.guestShare!.toFixed(0)}% (${hi.sessionId})`)
   }
-  const ballotsUsed = ballots.filter((b) => b.order.length >= 2).length
-  return [
-    mk('peoples_choice', topWithTies(rk, (r) => r.meanNormalized), ballotsUsed < LOW_N ? [`Only ${ballotsUsed} comparative ballot(s)`] : []),
-    mk('creative_excellence', topWithTies(gs, (g) => g.catMeans[0])),
-    mk('business_impact', topWithTies(gs, (g) => g.catMeans[2])),
-    mk('campaign_of_season', topWithTies(gs, (g) => g.overall.mean)),
-  ]
+  const means = sessions.filter((s) => s.meanOverall !== null)
+  if (means.length > 1) {
+    const lo = means.reduce((a, b) => (b.meanOverall! < a.meanOverall! ? b : a)), hi = means.reduce((a, b) => (b.meanOverall! > a.meanOverall! ? b : a))
+    if (hi.meanOverall! - lo.meanOverall! >= TENDENCY_GAP) flags.push(`Possible rating-tendency difference: session mean overall rating ranges from ${lo.meanOverall!.toFixed(1)} (${lo.sessionId}) to ${hi.meanOverall!.toFixed(1)} (${hi.sessionId}); scores are not standardized`)
+  }
+  const awards: ProposedAward[] = GRAND_AWARDS.map((a) => {
+    const pick = topWithTies(rows, GRAND_VALUE[a.key])
+    const f = [...flags]
+    if (pick.winners.length > 1) f.push(tieFlag(pick.winners.map((w) => w.groupId), label))
+    if (!pick.winners.length) f.push('Insufficient data — no winner can be proposed')
+    return { key: a.key, scope: 'FESTIVAL', sessionId: null, winners: pick.winners.map((w) => w.groupId), value: pick.value, count: pick.winners.length === 1 ? pick.winners[0].n : null, flags: f }
+  })
+  return { rows, awards, flags, sessions }
 }
 
 /** Data-quality signals (never auto-invalidating). */

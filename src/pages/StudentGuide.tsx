@@ -8,7 +8,7 @@ const STEPS: [string, string][] = [
   ['Submit your evaluation', 'Wait for the confirmation. A wreath appears on the door when the server has saved it.'],
   ['Repeat for the other eligible groups', 'Visit each house as its team presents. Your own team’s house is view-only.'],
   ['Visit the Christmas tree and rank the teams', 'Place each campaign on a present — the largest present is 1st place.'],
-  ['Return Friday at 6 PM to open the awards', 'All award presents for all four sessions are unwrapped together on Friday, December 11, 6:00 PM ET.'],
+  ['Return Friday at 6 PM to open the awards', 'Seven award presents are unwrapped together on Friday, December 11, 6:00 PM ET: four People’s Choice Awards (one per presentation session) and three Grand Awards across both Digital Marketing classes. The awards are recognition honors only.'],
 ]
 
 export function StudentGuide() {

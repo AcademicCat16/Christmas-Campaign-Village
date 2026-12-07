@@ -14,8 +14,10 @@
    it. If the network fails, your answers stay on the device; submit again.
 6. **Repeat for the other eligible groups.** Your own team’s house is view-only.
 7. **Visit the Christmas tree and rank the teams.** Place each campaign on a present; the largest present is 1st.
-8. **Return Friday at 6 PM to open the awards.** Results for all four sessions appear together on Friday,
-   December 11, 6:00 PM Eastern, once the instructor has approved them.
+8. **Return Friday at 6 PM to open the awards.** Seven awards appear together on Friday, December 11, 6:00 PM
+   Eastern, once the instructor has approved them: four People's Choice Awards (one per presentation session, from
+   that session's rankings) and three Grand Awards across both Digital Marketing classes and all 14 groups —
+   Creative Excellence, Business Impact and Campaign of the Season. The awards are recognition honors only.
 
 ## Good to know
 

@@ -33,8 +33,11 @@ the dashboard during class or press anything per group.
 
 ## Before Friday 6 PM
 
-- [ ] **F · Awards**: review the proposed winners for each of the four sessions (four awards each). Check the flags
-      (ties, low counts, data quality). Resolve ties yourself; nothing is broken by group number.
+- [ ] **E · Ranking Results**: check the four People's Choice leaderboards (Section A) and the 14-group Grand
+      Award leaderboard (Section B), including its flags and the per-session audience table.
+- [ ] **F · Awards**: review all **seven** categories — four People's Choice Awards (one per session) and three Grand
+      Awards (all 14 groups). Check the flags (ties, low counts, audience differences, data quality). Resolve ties
+      yourself; nothing is broken by group number. Every category needs a winner or "No award" with a reason.
 - [ ] **Approve award snapshot** (once all four sessions are closed). Use **Privately preview ceremony** to check.
 - [ ] Do nothing else. At **6:00 PM ET** the server releases the approved results by itself. Your computer can be
       off; no script or deploy runs at 6 PM. If you have not approved by 6 PM, students see “The results are

@@ -11,7 +11,10 @@
 - **Before class:** follow [docs/CLASS_DAY_CHECKLIST.md](docs/CLASS_DAY_CHECKLIST.md).
 - **Mission 04:** instructor-only Preview Village (all four sessions) and Winners Reveal rehearsal — see
   [docs/MISSION_04_REPORT.md](docs/MISSION_04_REPORT.md). Public sign-up confirmed disabled.
-- Details: [docs/MISSION_03_REPORT.md](docs/MISSION_03_REPORT.md). Rollback tags: `mission-02-rollback`, `mission-01-rollback`.
+- **Mission 05:** final award structure — exactly **seven** categories: four session People's Choice Awards and
+  three festival-wide Grand Awards (Creative Excellence, Business Impact, Campaign of the Season) across all 14
+  groups. No database migration. See [docs/MISSION_05_REPORT.md](docs/MISSION_05_REPORT.md).
+- Details: [docs/MISSION_03_REPORT.md](docs/MISSION_03_REPORT.md). Rollback tags: `mission-04-rollback`, `mission-03-rollback`, `mission-02-rollback`, `mission-01-rollback`.
 
 The Mission 01 handoff below is kept for reference; where it says "demo only" or "not applied", Mission 03 supersedes it.
 
@@ -100,7 +103,7 @@ filters, prerequisite of all evaluations with instructor exceptions.
 
 ## 12. Instructor dashboard — COMPLETED, TESTED (demo); live sign-in REQUIRES INSTRUCTOR APPROVAL
 
-Sections A–H, Excel workbook with nine named sheets and per-sheet CSV, award proposals with flags, approval with
+Sections A–H, Excel workbook with ten named sheets (nine before Mission 05) and per-sheet CSV, award proposals with flags, approval with
 override reasons, private preview, revoke, reveal-time control. Live mode needs the database and instructor
 account (21).
 

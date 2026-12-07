@@ -37,3 +37,22 @@
 - **Bundle size:** the Excel library (~930 kB, ~256 kB gzipped) loads only when the instructor exports.
 - **Accessibility** has been built in (keyboard paths, focus trap, labels, reduced motion, list view) and checked
   by automated keyboard tests, but not audited with a screen reader.
+
+## Mission 05 — award structure (Dec 7, 2026)
+
+- **Grand Awards compare different audiences.** Each Grand Award compares all 14 groups, but each group was rated
+  only by the audience of its own session. The common questionnaire supports the comparison; it does not guarantee
+  identical rating standards. Scores are deliberately **not** standardized (no approved method); the dashboard flags
+  audience-composition (≥ 25-point guest-share gap) and rating-tendency (≥ 10-point gap in session means)
+  differences for the instructor's judgment.
+- **Small groups of evaluators.** A group with few evaluators can top a Grand Award on a high mean; groups under 5
+  evaluators are flagged, never excluded automatically.
+- **Approval timing is a judgment call.** The dashboard asks for a recorded reason to approve before all four
+  sessions have concluded; it does not hard-block it (for example, if a session is cancelled). Approve on Friday
+  after the last session and before 6 PM ET.
+- **Server shape check is lenient (pre-existing).** `instr_approve_awards` refuses a non-object payload or a
+  non-array `sessions`, but a payload with no `sessions` key passes (NULL comparison). Only the instructor can call
+  it and the dashboard always builds the full seven-award payload, so this has no security effect. Making the server
+  require exactly seven categories would need a small migration; it was not required and not applied.
+- **Award count in public text.** The sealed page names the four sessions and "all 14 presenting groups" as fixed
+  text (they match production); the released ceremony is driven entirely by the approved payload.

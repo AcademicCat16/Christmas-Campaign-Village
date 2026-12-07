@@ -1,4 +1,4 @@
-import type { AwardKey } from './scoring.ts'
+import type { AwardKey, AwardScope } from './scoring.ts'
 
 export type EffStatus = 'upcoming' | 'open' | 'paused' | 'closed'
 export type RawStatus = 'closed' | 'open' | 'paused' | 'scheduled'
@@ -24,8 +24,14 @@ export type EntryResult =
   | { ok: false; error: string }
 export interface SubmitResult { ok: boolean; error?: string; result?: 'created' | 'updated'; submittedAt?: string; updatedAt?: string }
 
-export interface PublicAward { key: AwardKey; title: string; groupNumber: number; groupId: string; client: string; style: string }
-export interface PublicAwards { sessions: { id: string; label: string; courseCode: string; awards: PublicAward[] }[] }
+/** One published award. Winners only: no scores. groupId/groupNumber are null only for a category the instructor withheld. */
+export interface PublicAward {
+  key: AwardKey; scope?: AwardScope; title: string; groupNumber: number | null; groupId: string | null; client: string; style: string
+  /** the winning group's class section and presentation day (group numbers repeat across sections) */
+  courseCode?: string; day?: string; withheld?: boolean
+}
+/** version 2 (Mission 05): sessions[].awards holds that session's People's Choice Award; grand holds the three Grand Awards. */
+export interface PublicAwards { version?: 2; sessions: { id: string; label: string; courseCode: string; day?: string; awards: PublicAward[] }[]; grand?: PublicAward[] }
 export interface RevealState { state: 'countdown' | 'preparing' | 'released'; revealAt: string; serverNow: string; awards?: PublicAwards }
 
 // ---- instructor-only data

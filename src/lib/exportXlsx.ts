@@ -1,10 +1,10 @@
 /**
- * Instructor-only exports: Christmas_Campaign_Village_Results.xlsx (9 sheets) and per-sheet CSV.
+ * Instructor-only exports: Christmas_Campaign_Village_Results.xlsx (10 sheets) and per-sheet CSV.
  * Built in the instructor's browser from data only the instructor can read. No grades, no university ids, no e-mail.
  * Timestamps are written as real Excel datetimes in Eastern Time; text is protected against formula injection.
  */
 import type { InstructorData } from './types.ts'
-import { derive, analyzeSession, categoryScores, overallScore, AWARDS } from './analytics.ts'
+import { derive, analyzeSession, analyzeFestival, proposeAllAwards, awardSlot, dayName, categoryScores, overallScore } from './analytics.ts'
 import { bordaScore } from './scoring.ts'
 import { TZ } from './time.ts'
 
@@ -22,7 +22,7 @@ export function etDate(iso: string | null): Date | null {
 export const safeText = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s)
 const r4 = (v: number | null) => (v === null ? null : Math.round(v * 10000) / 10000)
 
-export function buildSheets(d: InstructorData, approvedOverrides: Record<string, string> = {}): Sheet[] {
+export function buildSheets(d: InstructorData): Sheet[] {
   const dv = derive(d)
   const sessLabel = (id: string) => d.sessions.find((s) => s.id === id)?.label ?? id
   const grp = (id: string) => dv.group(id)
@@ -30,6 +30,14 @@ export function buildSheets(d: InstructorData, approvedOverrides: Record<string,
   const Q = Array.from({ length: 10 }, (_, i) => `Q${i + 1}`)
   const CATS = ['Creative Impact', 'Presentation & Delivery', 'Real-World Potential', 'Slide Deck & Visuals', 'Strategy & Results']
   const latest = [...d.snapshots].reverse().find((s) => !s.revokedAt)
+  const fest = analyzeFestival(dv, d)
+  const approvedOverrides = ((latest?.details as { overrides?: Record<string, string> } | undefined)?.overrides) ?? {}
+  // the approved public award for a slot (version-2 payloads only; older payloads are ignored)
+  const approvedFor = (key: string, sessionId: string | null) => {
+    const pl = latest?.publicPayload
+    if (!pl || pl.version !== 2) return undefined
+    return sessionId ? pl.sessions.find((s) => s.id === sessionId)?.awards.find((a) => a.key === key) : pl.grand?.find((a) => a.key === key)
+  }
 
   const sheets: Sheet[] = [
     { name: '01_Session_Summary', header: ['Session', 'Date', 'Class', 'Group count', 'Participant count', 'Guest count', 'Evaluation count', 'Ballot count'],
@@ -50,8 +58,9 @@ export function buildSheets(d: InstructorData, approvedOverrides: Record<string,
         return [sessLabel(e.sessionId), s?.course ?? '', s?.first ?? '', s?.last ?? '', guest ? 'Yes' : 'No', g.number, g.client, ...e.ratings, ...categoryScores(e.ratings).map(r4), r4(overallScore(e.ratings)),
           etDate(e.submittedAt), etDate(e.updatedAt), e.seconds]
       }) },
-    { name: '04_Ranking_Results', header: ['Session', 'Group', 'Client', 'Eligible ballot count', 'First-place votes', 'First-place %', 'Mean normalized ranking score', 'Mean raw rank', 'Final ranking', 'Tie flag'],
-      rows: analyses.flatMap((a) => a.ranking.map((r) => { const g = grp(r.groupId)!; return [sessLabel(a.sessionId), g.number, g.client, r.eligibleBallots, r.firstPlace, r4(r.firstPct), r4(r.meanNormalized), r4(r.meanRawRank), r.finalRank, r.tied ? 'TIE' : ''] })) },
+    { name: '04_Ranking_Results', header: ['Session', 'Group', 'Client', 'Eligible ballot count', 'First-place votes', 'First-place %', 'Mean normalized ranking score', 'Mean raw rank', 'Final ranking', 'Tie flag', "Proposed People's Choice (this session)"],
+      rows: analyses.flatMap((a) => a.ranking.map((r) => { const g = grp(r.groupId)!; return [sessLabel(a.sessionId), g.number, g.client, r.eligibleBallots, r.firstPlace, r4(r.firstPct), r4(r.meanNormalized), r4(r.meanRawRank), r.finalRank, r.tied ? 'TIE' : '',
+        a.peoplesChoice.winners.includes(r.groupId) ? (a.peoplesChoice.winners.length > 1 ? 'Tied for proposal' : 'Yes') : ''] })) },
     { name: '05_Individual_Ballots', header: ['Session', 'Evaluator class', 'Evaluator name', 'Guest', 'Ranked group', 'Client', 'Raw rank', 'Eligible group count', 'Normalized score', 'Used instructor exception', 'Submission (ET)'],
       rows: d.ballots.flatMap((b) => b.order.map((gid, i) => {
         const s = dv.student(b.studentId), g = grp(gid)!
@@ -62,17 +71,30 @@ export function buildSheets(d: InstructorData, approvedOverrides: Record<string,
       rows: dv.attendanceRows.map((a) => [a.course, a.first, a.last, a.sessionLabel, a.isGuest ? 'Yes' : 'No', etDate(a.firstEntryAt), etDate(a.lastActivityAt), a.eligible, a.completed, a.ranked ? 'Yes' : 'No', a.status]) },
     { name: '07_Guest_Extra_Credit', header: ['Home class', 'First name', 'Last name', 'Visited session', 'Evaluations completed', 'Ranking completed', 'Participation status'],
       rows: dv.attendanceRows.filter((a) => a.isGuest).map((a) => [a.course, a.first, a.last, a.sessionLabel, a.completed, a.ranked ? 'Yes' : 'No', a.status]) },
-    { name: '08_Awards', header: ['Session', 'Award', 'Winning group', 'Client', 'Underlying score', 'Approval status', 'Reveal time (ET)', 'Override reason', 'Data flags'],
-      rows: analyses.flatMap((a) => AWARDS.map((aw) => {
-        const prop = a.awards.find((x) => x.key === aw.key)!
-        const approved = latest?.publicPayload.sessions.find((s) => s.id === a.sessionId)?.awards.find((x) => x.key === aw.key)
-        const winner = approved ? grp(approved.groupId) : prop.winners.length === 1 ? grp(prop.winners[0]) : undefined
-        return [sessLabel(a.sessionId), aw.title, winner?.number ?? (prop.winners.length > 1 ? `TIE: ${prop.winners.map((w) => grp(w)?.number).join(' / ')}` : ''), winner?.client ?? '',
-          r4(prop.value), approved ? 'Approved' : 'Not approved', etDate(d.settings.revealAt), approvedOverrides[`${a.sessionId}:${aw.key}`] ?? '', prop.flags.join(' | ')]
-      })) },
+    { name: '08_Awards', header: ['Award', 'Award scope', 'Competition scope', 'Winning class section', 'Winning group presentation day', 'Winning group number', 'Client', 'Underlying score', 'Evaluator or ballot count', 'Approval status', 'Reveal time (ET)', 'Override reason', 'Data flags'],
+      rows: proposeAllAwards(dv, d).map(({ meta, proposal: p, slot }) => {
+        const approved = approvedFor(meta.key, p.sessionId)
+        const winner = approved ? (approved.groupId ? grp(approved.groupId) : undefined) : p.winners.length === 1 ? grp(p.winners[0]) : undefined
+        const scope = p.sessionId ? `${sessLabel(p.sessionId)} — groups presenting in this session (${dv.groupsOf(p.sessionId).length})` : `All presenting groups, both classes, both days (${fest.rows.length})`
+        const status = approved ? (approved.withheld ? 'Approved — no award (withheld)' : 'Approved') : 'Not approved (proposal)'
+        const tie = !approved && p.winners.length > 1 ? `TIE: ${p.winners.map((w) => `${grp(w)?.courseCode} G${grp(w)?.number}`).join(' / ')}` : ''
+        const day = winner ? dayName(d.sessions.find((s) => s.id === winner.sessionId)?.day ?? '') : ''
+        // score and count belong to the PROPOSED winner; for an approved override they are left blank (see the leaderboards)
+        const same = winner && p.winners.length === 1 && p.winners[0] === winner.id
+        return [meta.title + (p.sessionId ? ` — ${sessLabel(p.sessionId)}` : ''), p.sessionId ? 'SESSION' : 'FESTIVAL', scope, winner?.courseCode ?? tie, day, winner?.number ?? null, winner?.client ?? '',
+          same ? r4(p.value) : null, same ? p.count : null, status, etDate(d.settings.revealAt), approvedOverrides[slot] ?? approvedOverrides[awardSlot(meta.key, p.sessionId)] ?? '', p.flags.join(' | ')]
+      }) },
     { name: '09_Group_Membership', header: ['Class section', 'First name', 'Last name', 'Validated group number', 'Verification status'],
       rows: d.students.filter((s) => s.groupId).sort((a, b) => a.course.localeCompare(b.course) || a.last.localeCompare(b.last))
         .map((s) => [s.course, s.first, s.last, Number(s.groupId!.split('-g')[1]), 'Imported from validated roster (see private/group_membership_audit.csv)']) },
+    { name: '10_Grand_Award_Leaderboard', header: ['Class', 'Presentation day', 'Session', 'Group', 'Client', 'Evaluator count', 'Creative Impact mean', 'Real-World Potential mean', 'Overall mean',
+      ...CATS.map((c) => `${c} mean`), 'Standard deviation', 'Median', 'Guests-only overall mean', 'Guest evaluator count', 'Presenting-section-only overall mean', 'Presenting-section evaluator count', 'Proposed Grand Awards', 'Flags'],
+      rows: fest.rows.map((r) => {
+        const g = grp(r.groupId)!, s = d.sessions.find((x) => x.id === r.sessionId)!
+        const wins = fest.awards.filter((a) => a.winners.includes(r.groupId)).map((a) => ({ creative_excellence: 'Creative Excellence', business_impact: 'Business Impact', campaign_of_season: 'Campaign of the Season' } as Record<string, string>)[a.key] + (a.winners.length > 1 ? ' (tie)' : ''))
+        return [g.courseCode, dayName(s.day), s.label, g.number, g.client, r.n, r4(r.creative), r4(r.realWorld), r4(r.overall.mean), ...r.catMeans.map(r4), r4(r.overall.sd), r4(r.overall.median),
+          r4(r.guests.mean), r.guests.n, r4(r.presenting.mean), r.presenting.n, wins.join('; '), r.n === 0 ? 'Missing evaluations' : r.n < 5 ? 'Very small evaluator count' : '']
+      }) },
   ]
   return sheets.map((s) => ({ ...s, rows: s.rows.map((r) => r.map((c) => (typeof c === 'string' ? safeText(c) : c))) }))
 }

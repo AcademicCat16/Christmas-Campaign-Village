@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, demoBackend } from '../backend/index.ts'
 import { IS_DEMO } from '../config.ts'
 import type { InstructorData, RawStatus } from '../lib/types.ts'
-import { derive, analyzeSession, buildPublicAwards, qualityFlags, AWARDS } from '../lib/analytics.ts'
+import { derive, analyzeSession, analyzeFestival, proposeAllAwards, incompleteSessions, fullGroupLabel, dayName, buildPublicAwards, qualityFlags, awardCategoryCount, WITHHELD } from '../lib/analytics.ts'
+import { GRAND_VALUE, LOW_N, type GrandAnalysis, type GrandKey, type ProposedAward } from '../lib/scoring.ts'
 import { formatET, easternToUtc, utcToEasternParts } from '../lib/time.ts'
 import { CATEGORIES } from '../lib/questions.ts'
 import { BarChart, Radar, Heatmap, Histogram, Composition, Progress } from '../components/Charts.tsx'
@@ -207,7 +208,7 @@ function Performance({ d }: { d: InstructorData }) {
   const dv = useMemo(() => derive(d), [d])
   return (
     <div>
-      <p className="muted">Means of valid submitted evaluations. Missing evaluations are never counted as zero; extreme ratings are not removed. Groups are compared only within their own session. These are not grades.</p>
+      <p className="muted">Means of valid submitted evaluations. Missing evaluations are never counted as zero; extreme ratings are not removed. People’s Choice compares groups within one session; the three Grand Awards compare all presenting groups across both classes (section E). These are not grades.</p>
       {d.sessions.map((s) => {
         const a = analyzeSession(dv, s.id)
         return <div key={s.id} className="table-wrap"><h3>{s.label}</h3><table className="data">
@@ -248,53 +249,135 @@ function Analytics({ d }: { d: InstructorData }) {
   )
 }
 
-function RankTable({ title, rows, label }: { title: string; rows: ReturnType<typeof analyzeSession>['ranking']; label: (g: string) => string }) {
+function RankTable({ title, rows, label, winners = [] }: { title: string; rows: ReturnType<typeof analyzeSession>['ranking']; label: (g: string) => string; winners?: string[] }) {
   return <div className="table-wrap"><h4>{title}</h4><table className="data">
     <thead><tr><th>Group</th><th>Eligible ballots</th><th>Mean normalized score</th><th>1st-place votes</th><th>1st-place %</th><th>Mean raw rank</th><th>Rank</th></tr></thead>
-    <tbody>{[...rows].sort((a, b) => (a.finalRank ?? 99) - (b.finalRank ?? 99)).map((r) => <tr key={r.groupId}><th scope="row">{label(r.groupId)}</th><td>{r.eligibleBallots}</td><td>{f2(r.meanNormalized)}</td><td>{r.firstPlace}</td><td>{f1(r.firstPct)}</td><td>{f2(r.meanRawRank)}</td><td>{r.finalRank ?? '—'}{r.tied && <span className="flag"> TIE</span>}</td></tr>)}</tbody>
+    <tbody>{[...rows].sort((a, b) => (a.finalRank ?? 99) - (b.finalRank ?? 99)).map((r) => <tr key={r.groupId} className={winners.includes(r.groupId) ? 'winner-row' : ''}><th scope="row">{winners.includes(r.groupId) && <span className="win-star" aria-label="proposed winner">★ </span>}{label(r.groupId)}</th><td>{r.eligibleBallots}</td><td>{f2(r.meanNormalized)}</td><td>{r.firstPlace}</td><td>{f1(r.firstPct)}</td><td>{f2(r.meanRawRank)}</td><td>{r.finalRank ?? '—'}{r.tied && <span className="flag"> TIE</span>}</td></tr>)}</tbody>
   </table></div>
+}
+
+function Flags({ flags }: { flags: string[] }) {
+  return flags.length ? <ul className="flag-list">{flags.map((f) => <li key={f} className="flag">⚠ {f}</li>)}</ul> : null
 }
 
 function Rankings({ d }: { d: InstructorData }) {
   const dv = useMemo(() => derive(d), [d])
-  const [sid, setSid] = useState(d.sessions[0].id)
-  const a = analyzeSession(dv, sid)
+  const analyses = useMemo(() => d.sessions.map((s) => analyzeSession(dv, s.id)), [d, dv])
+  const fest = useMemo(() => analyzeFestival(dv, d), [d, dv])
   const label = (gid: string) => { const g = dv.group(gid)!; return `G${g.number} ${g.client}` }
   return (
     <div>
-      <SessionPicker d={d} value={sid} onChange={setSid} />
-      <p className="muted">Primary method: normalized Borda, (m − r)/(m − 1) × 100, averaged over ballots on which the group was eligible. Own-group exclusions are not last-place votes; single-group ballots are ignored. This corrects for ballot length but not for peer-group or audience-composition bias. Exact ties are flagged, never broken by group number.</p>
-      <RankTable title="All ballots (primary)" rows={a.ranking} label={label} />
-      <RankTable title="Guests only" rows={a.rankingGuests} label={label} />
-      <RankTable title="Presenting section only" rows={a.rankingPresenting} label={label} />
-      <RankTable title="Full-length ballots only" rows={a.rankingFull} label={label} />
+      <h3 className="section-head">Section A · People’s Choice — four session leaderboards</h3>
+      <p className="muted">Each session is ranked only by the ballots submitted in that session, and only its presenting groups are eligible; scores are never combined across sessions. Method: normalized Borda, (m − r)/(m − 1) × 100, averaged over ballots on which the group was eligible. Own-group exclusions are not last-place votes; single-group ballots are ignored. Exact ties are flagged, never broken by group number.</p>
+      {analyses.map((a) => {
+        const s = d.sessions.find((x) => x.id === a.sessionId)!, pc = a.peoplesChoice
+        return (
+          <section key={a.sessionId} className="card pc-board" aria-label={`People's Choice leaderboard: ${s.label}`}>
+            <h4>{dayName(s.day)} · {s.courseCode} — People’s Choice</h4>
+            <p><strong>Proposed winner:</strong> {pc.winners.length === 1 ? <>{label(pc.winners[0])} · score {f2(pc.value)} · {pc.count} eligible ballot(s)</> : pc.winners.length ? <span className="flag">TIE: {pc.winners.map(label).join(' = ')}</span> : '— none yet'}</p>
+            <Flags flags={pc.flags} />
+            <RankTable title="All ballots (primary)" rows={a.ranking} label={label} winners={pc.winners} />
+            <details><summary>Guest-only, presenting-section-only and full-ballot-only results</summary>
+              <RankTable title="Guests only" rows={a.rankingGuests} label={label} />
+              <RankTable title="Presenting section only" rows={a.rankingPresenting} label={label} />
+              <RankTable title="Full-length ballots only" rows={a.rankingFull} label={label} />
+            </details>
+          </section>
+        )
+      })}
+      <h3 className="section-head">Section B · Grand Award leaderboard — all {fest.rows.length} presenting groups</h3>
+      <GrandBoard d={d} dv={dv} fest={fest} />
+    </div>
+  )
+}
+
+const GRAND_SHORT: Record<GrandKey, string> = { creative_excellence: 'Creative Excellence', business_impact: 'Business Impact', campaign_of_season: 'Campaign of the Season' }
+function GrandBoard({ d, dv, fest }: { d: InstructorData; dv: ReturnType<typeof derive>; fest: GrandAnalysis }) {
+  const [sortKey, setSortKey] = useState<GrandKey>('campaign_of_season')
+  const [course, setCourse] = useState('all'), [sess, setSess] = useState('all')
+  const courses = [...new Set(d.sessions.map((s) => s.courseCode))]
+  const badges = (gid: string) => fest.awards.filter((a) => a.winners.includes(gid)).map((a) => GRAND_SHORT[a.key as GrandKey] + (a.winners.length > 1 ? ' (tie)' : ''))
+  const shown = fest.rows.filter((r) => (course === 'all' || dv.group(r.groupId)?.courseCode === course) && (sess === 'all' || r.sessionId === sess))
+  const val = GRAND_VALUE[sortKey]
+  const sorted = [...shown].sort((a, b) => (val(b) ?? -1) - (val(a) ?? -1))
+  return (
+    <div>
+      <p className="muted">One competition across both Digital Marketing classes and both presentation days. Group means use valid submitted evaluations only (missing evaluations are never zero, no ratings are trimmed, no session standardization). The common questionnaire supports comparison, but different sessions had different audiences, so identical rating standards across sessions are not guaranteed — review the flags and session table below before approving.</p>
+      <ul className="grand-proposals">{fest.awards.map((a) => <li key={a.key}><strong>{GRAND_SHORT[a.key as GrandKey]}:</strong> {a.winners.length ? a.winners.map((w) => fullGroupLabel(d, dv.group(w))).join(' = ') : '— none yet'} {a.value !== null && <span className="muted">({f2(a.value)})</span>}{a.winners.length > 1 && <span className="flag"> TIE</span>}</li>)}</ul>
+      <Flags flags={fest.flags} />
+      <div className="row grand-controls">
+        <span role="group" aria-label="Sort by award criterion" className="row">Sort by:
+          {(Object.keys(GRAND_SHORT) as GrandKey[]).map((k) => <button key={k} type="button" className={`btn small${sortKey === k ? ' primary' : ''}`} aria-pressed={sortKey === k} onClick={() => setSortKey(k)}>{k === 'creative_excellence' ? 'Creative Impact' : k === 'business_impact' ? 'Real-World Potential' : 'Overall'}</button>)}
+        </span>
+        <label className="picker">Class <select value={course} onChange={(e) => setCourse(e.target.value)}><option value="all">Both classes</option>{courses.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className="picker">Session <select value={sess} onChange={(e) => setSess(e.target.value)}><option value="all">All sessions</option>{d.sessions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+      </div>
+      <p className="fine" role="status">Showing {sorted.length} of {fest.rows.length} groups. Filters are for diagnosis only — the Grand Award proposals above always compare all {fest.rows.length} groups.</p>
+      <div className="table-wrap"><table className="data grand-board">
+        <thead><tr><th>Class</th><th>Day</th><th>Group</th><th>Client</th><th>Evaluators</th><th>Creative Impact</th><th>Real-World Potential</th><th>Overall</th>
+          {CATEGORIES.map((c, i) => (i === 0 || i === 2 ? null : <th key={c.key}>{c.title}</th>))}<th>SD</th><th>Median</th><th>Guests only (n)</th><th>Presenting section only (n)</th><th>Proposed awards</th></tr></thead>
+        <tbody>{sorted.map((r) => {
+          const g = dv.group(r.groupId)!, s = d.sessions.find((x) => x.id === r.sessionId)!, b = badges(r.groupId)
+          return <tr key={r.groupId} className={b.length ? 'winner-row' : r.n === 0 ? 'warn' : ''}>
+            <td>{g.courseCode}</td><td>{dayName(s.day)}</td><th scope="row">G{g.number}</th><td>{g.client}</td><td>{r.n}{r.n > 0 && r.n < LOW_N && <span className="flag"> low</span>}</td>
+            <td className={sortKey === 'creative_excellence' ? 'sorted' : ''}>{f2(r.creative)}</td><td className={sortKey === 'business_impact' ? 'sorted' : ''}>{f2(r.realWorld)}</td><td className={sortKey === 'campaign_of_season' ? 'sorted' : ''}><strong>{f2(r.overall.mean)}</strong></td>
+            {r.catMeans.map((c, i) => (i === 0 || i === 2 ? null : <td key={i}>{f1(c)}</td>))}<td>{f1(r.overall.sd)}</td><td>{f1(r.overall.median)}</td>
+            <td>{f1(r.guests.mean)} ({r.guests.n})</td><td>{f1(r.presenting.mean)} ({r.presenting.n})</td><td>{b.map((x) => <span key={x} className="award-badge">★ {x}</span>)}</td>
+          </tr>
+        })}</tbody>
+      </table></div>
+      <div className="table-wrap"><h4>Audience and rating tendency by session</h4><table className="data">
+        <thead><tr><th>Session</th><th>Evaluations</th><th>Guest share</th><th>Mean overall rating</th></tr></thead>
+        <tbody>{fest.sessions.map((s) => <tr key={s.sessionId}><th scope="row">{d.sessions.find((x) => x.id === s.sessionId)?.label}</th><td>{s.n}</td><td>{s.guestShare === null ? '—' : `${s.guestShare.toFixed(0)}%`}</td><td>{f1(s.meanOverall)}</td></tr>)}</tbody>
+      </table></div>
     </div>
   )
 }
 
 function Awards({ d, act }: { d: InstructorData; act: Act }) {
   const dv = useMemo(() => derive(d), [d])
-  const analyses = useMemo(() => d.sessions.map((s) => analyzeSession(dv, s.id)), [d, dv])
+  const all = useMemo(() => proposeAllAwards(dv, d), [d, dv])
+  const incomplete = useMemo(() => incompleteSessions(d), [d])
+  const fest = useMemo(() => analyzeFestival(dv, d), [d, dv])
   const latest = [...d.snapshots].reverse().find((s) => !s.revokedAt)
   const released = !!latest && Date.parse(d.serverNow) >= Date.parse(d.settings.revealAt)
-  const [chosen, setChosen] = useState<Record<string, Record<string, string>>>(() => {
-    const c: Record<string, Record<string, string>> = {}
-    for (const a of analyses) { c[a.sessionId] = {}; for (const p of a.awards) if (p.winners.length === 1) c[a.sessionId][p.key] = p.winners[0] }
-    return c
-  })
+  const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(all.filter((x) => x.proposal.winners.length === 1).map((x) => [x.slot, x.proposal.winners[0]])))
   const [reasons, setReasons] = useState<Record<string, string>>({})
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(''), [ack, setAck] = useState('')
   const [preview, setPreview] = useState(false)
   const ra = utcToEasternParts(d.settings.revealAt)
   const [rev, setRev] = useState(ra)
-  const overrides = analyses.flatMap((a) => a.awards.filter((p) => chosen[a.sessionId]?.[p.key] && !(p.winners.length === 1 && p.winners[0] === chosen[a.sessionId][p.key])).map((p) => `${a.sessionId}:${p.key}`))
-  const missingReasons = overrides.filter((k) => !reasons[k]?.trim())
+  const needsReason = (slot: string, p: ProposedAward) => !!chosen[slot] && !(p.winners.length === 1 && p.winners[0] === chosen[slot])
+  const unresolved = all.filter((x) => !chosen[x.slot])
+  const missingReasons = all.filter((x) => needsReason(x.slot, x.proposal) && !reasons[x.slot]?.trim())
+  const titleOf = (x: typeof all[number]) => (x.meta.scope === 'SESSION' ? `${x.meta.title} — ${d.sessions.find((s) => s.id === x.proposal.sessionId)?.label}` : x.meta.title)
   const approve = () => {
-    if (missingReasons.length) { alert('Please give a reason for every override or tie resolution.'); return }
+    if (unresolved.length) { alert(`Every award category needs a decision (a winner, or “No award” with a reason). Unresolved:\n${unresolved.map(titleOf).join('\n')}`); return }
+    if (missingReasons.length) { alert(`Please give a reason for every override, tie resolution or withheld award:\n${missingReasons.map(titleOf).join('\n')}`); return }
+    if (incomplete.length && ack.trim().length < 5) { alert('Some sessions are not complete. Grand Awards would be provisional — give a reason (at least 5 characters) in the box above, or wait until all four sessions have concluded.'); return }
     const pub = buildPublicAwards(d, chosen)
-    const details = { proposals: analyses.map((a) => ({ session: a.sessionId, awards: a.awards })), overrides: Object.fromEntries(overrides.map((k) => [k, reasons[k]])) }
-    if (confirm('Approve this award snapshot? It is published automatically at the reveal time (unless you revoke it before then).')) void act(async () => (await backend()).approveAwards(pub, details, notes), 'Award snapshot approved.')
+    const details = {
+      structure: '7 categories: 4 session People’s Choice + 3 festival Grand Awards',
+      proposals: all.map((x) => ({ slot: x.slot, key: x.meta.key, scope: x.meta.scope, sessionId: x.proposal.sessionId, winners: x.proposal.winners, value: x.proposal.value, count: x.proposal.count, flags: x.proposal.flags })),
+      chosen, overrides: Object.fromEntries(all.filter((x) => needsReason(x.slot, x.proposal)).map((x) => [x.slot, reasons[x.slot]])),
+      incompleteSessions: incomplete, incompleteAcknowledgement: incomplete.length ? ack : null, festivalFlags: fest.flags,
+    }
+    if (confirm(`Approve all ${all.length} award categories? The snapshot is published automatically at ${formatET(d.settings.revealAt)} (unless you revoke it before then).`)) void act(async () => (await backend()).approveAwards(pub, details, notes), 'Award snapshot approved.')
   }
+  const row = (x: typeof all[number], options: { id: string; label: string }[]) => {
+    const p = x.proposal, lab = (gid: string) => fullGroupLabel(d, dv.group(gid))
+    return <tr key={x.slot} className={!chosen[x.slot] ? 'warn' : ''}>
+      <th scope="row">{x.meta.scope === 'SESSION' ? <>{x.meta.title}<br /><span className="fine">{d.sessions.find((s) => s.id === p.sessionId)?.label}</span></> : x.meta.title}</th>
+      <td className="fine">{x.meta.basis}</td>
+      <td>{p.winners.length ? p.winners.map(lab).join(' = ') : '—'}</td><td>{f2(p.value)}</td><td>{p.count ?? '—'}</td>
+      <td><Flags flags={p.flags} /></td>
+      <td><select aria-label={`Winner to approve: ${titleOf(x)}`} value={chosen[x.slot] ?? ''} disabled={released} onChange={(e) => setChosen({ ...chosen, [x.slot]: e.target.value })}>
+        <option value="">— choose —</option>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}<option value={WITHHELD}>No award — withhold (reason required)</option></select></td>
+      <td>{needsReason(x.slot, p) ? <input aria-label={`Reason for ${titleOf(x)}`} value={reasons[x.slot] ?? ''} onChange={(e) => setReasons({ ...reasons, [x.slot]: e.target.value })} placeholder="Required" /> : ''}</td>
+    </tr>
+  }
+  const head = <thead><tr><th>Award</th><th>Basis</th><th>Proposed</th><th>Score</th><th>Ballots / evaluators</th><th>Flags</th><th>Winner to approve</th><th>Override reason</th></tr></thead>
+  const pcs = all.filter((x) => x.meta.scope === 'SESSION'), grand = all.filter((x) => x.meta.scope === 'FESTIVAL')
   return (
     <div>
       <div className="card award-status">
@@ -309,30 +392,21 @@ function Awards({ d, act }: { d: InstructorData; act: Act }) {
         </div>}
       </div>
       {preview && latest && <AwardsCeremony awards={latest.publicPayload} preview />}
-      {analyses.map((a) => (
-        <div key={a.sessionId} className="table-wrap">
-          <h3>{d.sessions.find((s) => s.id === a.sessionId)!.label}</h3>
-          <table className="data"><thead><tr><th>Award</th><th>Basis</th><th>Proposed</th><th>Score</th><th>Flags</th><th>Winner to approve</th><th>Override reason</th></tr></thead>
-            <tbody>{a.awards.map((p) => {
-              const meta = AWARDS.find((x) => x.key === p.key)!
-              const k = `${a.sessionId}:${p.key}`
-              const label = (gid: string) => { const g = dv.group(gid)!; return `G${g.number} ${g.client}` }
-              return <tr key={p.key}>
-                <th scope="row">{meta.title}</th><td className="fine">{meta.basis}</td>
-                <td>{p.winners.length ? p.winners.map(label).join(' = ') : '—'}</td><td>{f2(p.value)}</td>
-                <td>{p.flags.map((f) => <div key={f} className="flag">⚠ {f}</div>)}</td>
-                <td><select value={chosen[a.sessionId]?.[p.key] ?? ''} disabled={released} onChange={(e) => setChosen({ ...chosen, [a.sessionId]: { ...chosen[a.sessionId], [p.key]: e.target.value } })}>
-                  <option value="">— none —</option>{a.groups.map((g) => <option key={g.id} value={g.id}>{label(g.id)}</option>)}</select></td>
-                <td>{overrides.includes(k) ? <input aria-label={`Reason for ${meta.title}`} value={reasons[k] ?? ''} onChange={(e) => setReasons({ ...reasons, [k]: e.target.value })} placeholder="Required" /> : ''}</td>
-              </tr>
-            })}</tbody>
-          </table>
-        </div>
-      ))}
+      <h3 className="section-head">Section C · Award approval — exactly {awardCategoryCount(d.sessions.length)} award categories</h3>
+      <p className="muted">{pcs.length} session-level People’s Choice Awards (each from its own session’s ranking ballots) and {grand.length} festival-wide Grand Awards (comparing all {fest.rows.length} presenting groups of both classes). A group may win more than one award. Nothing is approved automatically.</p>
+      {incomplete.length > 0 && !released && <div className="card warn-card" role="alert">
+        <p><strong>Not every session has concluded.</strong> Grand Awards and the affected People’s Choice Awards would be provisional:</p>
+        <ul>{incomplete.map((x) => <li key={x.sessionId}>{x.label}: {x.reason}</li>)}</ul>
+        <label>Reason for approving before every session has concluded (required to approve now)<textarea value={ack} onChange={(e) => setAck(e.target.value)} /></label>
+      </div>}
+      <div className="table-wrap"><h4>Session-level People’s Choice Awards ({pcs.length})</h4><table className="data">{head}
+        <tbody>{pcs.map((x) => row(x, dv.groupsOf(x.proposal.sessionId!).map((g) => ({ id: g.id, label: `G${g.number} ${g.client}` }))))}</tbody></table></div>
+      <div className="table-wrap"><h4>Festival-wide Grand Awards ({grand.length}) — all {fest.rows.length} presenting groups</h4><table className="data">{head}
+        <tbody>{grand.map((x) => row(x, d.sessions.flatMap((s) => dv.groupsOf(s.id)).map((g) => ({ id: g.id, label: fullGroupLabel(d, g) }))))}</tbody></table></div>
       {!released && <div className="card">
         <label>Notes for the record<textarea value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <button type="button" className="btn gold" onClick={approve}>Approve award snapshot</button>
-        <p className="fine">Only winners (award, group number, client, building) become public — no scores, ballots or attendance. The snapshot is frozen once approved; results are not recalculated afterwards.</p>
+        <p className="fine">Only winners (award, class section, day, group number, client, building) become public — no scores, ballots or attendance. The snapshot is frozen once approved; results are not recalculated afterwards. Grand Award winners stay private until the reveal time even after approval.</p>
       </div>}
     </div>
   )

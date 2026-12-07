@@ -4,7 +4,7 @@
 
 MKTG 2241 student groups present real-client marketing campaigns in four sessions. Classmates and guest students
 (MKTG 1101 and the other 2241 section, for extra credit) evaluate every presenting group except their own, then
-rank them. The results feed four awards revealed together at a scheduled time.
+rank them. The results feed seven awards — one People's Choice Award per session and three Grand Awards across all 14 groups — revealed together at a scheduled time.
 
 ## Sessions
 
@@ -48,7 +48,7 @@ are used; every building is an original illustration.
 3. **Village** — one building per presenting group; the student's own group is marked and cannot be evaluated.
 4. **Evaluation** — ten questions in five categories, 0–100 sliders where 0 means “not answered yet”.
 5. **Ranking** — once every eligible group is evaluated, the tree sign opens the ranking ceremony.
-6. **Winners Reveal** — at the reveal time, after instructor approval and server-side release, the four awards for each session are revealed at `#/awards`.
+6. **Winners Reveal** — at the reveal time, after instructor approval and server-side release, the seven awards (four People's Choice, three Grand Awards) are revealed at `#/awards`.
 
 ## Instructor flow
 

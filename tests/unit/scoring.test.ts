@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bordaScore, categoryScores, overallScore, rankingResults, groupScores, proposeAwards, stats, qualityFlags, participation, topWithTies, type Ballot, type EvalRecord } from '../../src/lib/scoring.ts'
+import { bordaScore, categoryScores, overallScore, rankingResults, groupScores, proposePeoplesChoice, analyzeGrand, stats, qualityFlags, participation, topWithTies, type Ballot, type EvalRecord } from '../../src/lib/scoring.ts'
 import { isComplete, answeredCount, QUESTIONS, CATEGORIES } from '../../src/lib/questions.ts'
 import { easternToUtc, dateInET, DEFAULT_REVEAL_UTC, utcToEasternParts } from '../../src/lib/time.ts'
 
@@ -51,7 +51,7 @@ test('ranking: own-group exclusions are not treated as last place; single-group 
 test('ties are flagged and share a rank; never broken by group number', () => {
   const r = rankingResults([B(['A', 'B']), B(['B', 'A'])], ['A', 'B'])
   assert.equal(r[0].finalRank, 1); assert.equal(r[1].finalRank, 1); assert.equal(r[0].tied, true)
-  const award = proposeAwards(['A', 'B'], [], [B(['A', 'B']), B(['B', 'A'])])[0]
+  const award = proposePeoplesChoice('s', ['A', 'B'], [B(['A', 'B']), B(['B', 'A'])])
   assert.deepEqual(award.winners, ['A', 'B'])
   assert.ok(award.flags.some((f) => /tie/i.test(f)))
 })
@@ -73,14 +73,14 @@ test('group statistics: mean, sample SD, median, min, max; guests vs presenting 
 test('awards: category leaders, multiple awards allowed, low-n and missing flags', () => {
   const creative = [90, 90, 50, 50, 10, 10, 50, 50, 50, 50], business = [10, 10, 50, 50, 95, 95, 50, 50, 50, 50]
   const evals = [E('A', creative), E('B', business), E('B', business)]
-  const awards = proposeAwards(['A', 'B', 'C'], evals, [B(['A', 'B', 'C']), B(['A', 'C', 'B'])])
-  const by = Object.fromEntries(awards.map((a) => [a.key, a]))
+  const grand = analyzeGrand(['A', 'B', 'C'].map((groupId) => ({ groupId, sessionId: 's' })), evals)
+  const by = Object.fromEntries(grand.awards.map((a) => [a.key, a]))
   assert.deepEqual(by.creative_excellence.winners, ['A'])
   assert.deepEqual(by.business_impact.winners, ['B'])
-  assert.deepEqual(by.peoples_choice.winners, ['A'])
-  assert.ok(by.campaign_of_season.flags.some((f) => /No evaluations yet for C/.test(f)))
-  assert.ok(by.campaign_of_season.flags.some((f) => /low evaluator/i.test(f)))
-  assert.deepEqual(proposeAwards(['A'], [], [])[1].winners, [])
+  assert.deepEqual(proposePeoplesChoice('s', ['A', 'B', 'C'], [B(['A', 'B', 'C']), B(['A', 'C', 'B'])]).winners, ['A'])
+  assert.ok(by.campaign_of_season.flags.some((f: string) => /Missing evaluations.*C/.test(f)))
+  assert.ok(by.campaign_of_season.flags.some((f: string) => /small evaluator count/i.test(f)))
+  assert.deepEqual(analyzeGrand([{ groupId: 'A', sessionId: 's' }], []).awards[0].winners, [])
   assert.equal(topWithTies([], () => 1).value, null)
 })
 
