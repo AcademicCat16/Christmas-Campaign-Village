@@ -6,6 +6,7 @@ import type { VillageGroup, SubmitResult } from '../lib/types.ts'
 import { errorText } from '../lib/types.ts'
 import { getDraft, saveDraft, clearDraft, getSubmitted, saveSubmitted } from '../lib/identity.ts'
 import { MiniHouse } from './MiniHouse.tsx'
+import { IS_DEMO } from '../config.ts'
 
 interface Props {
   group: VillageGroup; sessionId: string; studentId: string; reduced: boolean
@@ -62,11 +63,24 @@ export function EvaluationModal(p: Props) {
   }
 
   if (done) return (
-    <Modal title="Evaluation submitted" onClose={p.onClose} className="eval">
-      <Celebration reduced={p.reduced} text="Evaluation received — thank you!" />
-      {header}
-      <p className="notice green" role="status">Your evaluation of <strong>Group {group.number}</strong> was saved on the server. A wreath now hangs on their door.</p>
-      <button type="button" className="btn primary" onClick={p.onClose} data-autofocus>Back to the village</button>
+    <Modal title="Evaluation submitted" onClose={p.onClose} className="eval done">
+      <Celebration reduced={p.reduced} />
+      <div className="submit-confirm">
+        <h2 className="done-title">Evaluation received — thank you!</h2>
+        <div className="submit-confirm-art"><MiniHouse style={group.style} size={132} /></div>
+        <div className="submit-confirm-id">
+          <p className="eval-group">Group {group.number}</p>
+          <p className="confirm-client">{group.client}</p>
+          <p className="eval-cat">{group.category}</p>
+        </div>
+        <p className="eval-desc">{group.description}</p>
+        <p className="notice green" role="status">
+          {IS_DEMO
+            ? <>Demo only: your evaluation of <strong>Group {group.number}</strong> was recorded in this browser. Nothing was sent to a server.</>
+            : <>Your evaluation of <strong>Group {group.number}</strong> was saved on the server.</>} A wreath now hangs on their door.
+        </p>
+        <button type="button" className="btn primary" onClick={p.onClose} data-autofocus>Back to the village</button>
+      </div>
     </Modal>
   )
 

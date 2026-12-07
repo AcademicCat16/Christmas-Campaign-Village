@@ -9,7 +9,7 @@ Browser (GitHub Pages, static)                      Supabase (existing project, 
 │ hash routes                   │ ───────────────▶  │   get_public_sessions, enter_session,    │
 │  #/            entrances      │                   │   submit_evaluation, submit_ranking,     │
 │  #/village/:id village        │                   │   get_award_reveal, instr_* …            │
-│  #/awards      gift reveal    │                   │ Tables: RLS on, no anon/auth grants      │
+│  #/awards      winners reveal │                   │ Tables: RLS on, no anon/auth grants      │
 │  #/guide       student guide  │  Supabase Auth    │ Instructor reads: RLS is_instructor()    │
 │  #/instructor  dashboard      │ ◀──────────────▶  │ email + password (no magic links)        │
 │ Backend interface             │                   └──────────────────────────────────────────┘

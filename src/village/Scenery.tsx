@@ -110,7 +110,7 @@ export function Present({ x, y, w, h, color, ribbon, lid = true }: { x: number; 
 }
 
 /** The great Christmas tree in the square (activates the ranking ceremony). */
-export const GreatTree = memo(function GreatTree({ x, y, onActivate, done, ready }: { x: number; y: number; onActivate: () => void; done: boolean; ready: boolean }) {
+export const GreatTree = memo(function GreatTree({ x, y, onActivate, done, ready, decorative = false }: { x: number; y: number; onActivate: () => void; done: boolean; ready: boolean; decorative?: boolean }) {
   const r = rng(99)
   const tiers = 7
   const ornaments = Array.from({ length: 46 }, () => {
@@ -122,8 +122,8 @@ export const GreatTree = memo(function GreatTree({ x, y, onActivate, done, ready
     return { x: (r() * 2 - 1) * half * 0.86, y: yy, c: ['#ffd34d', '#fff1b8', '#ff7a7a', '#7fd0ff'][Math.floor(r() * 4)], d: (r() * 3).toFixed(2) }
   })
   return (
-    <g transform={`translate(${x},${y})`} className="great-tree" role="button" tabIndex={0}
-      aria-label={done ? 'Christmas tree — your ranking is submitted. Open to review or change it.' : ready ? 'Christmas tree — Choose your favorite campaigns' : 'Christmas tree — ranking opens after your evaluations'}
+    <g transform={`translate(${x},${y})`} className="great-tree" role={decorative ? undefined : 'button'} tabIndex={decorative ? undefined : 0}
+      aria-label={decorative ? undefined : done ? 'Christmas tree — your ranking is submitted. Open to review or change it.' : ready ? 'Christmas tree — Choose your favorite campaigns' : 'Christmas tree — ranking opens after your evaluations'}
       onClick={(e) => { e.stopPropagation(); onActivate() }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate() } }}>
       <ellipse cx={0} cy={-150} rx={260} ry={260} fill="url(#treeGlow)" className="tree-glow" />

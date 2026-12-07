@@ -5,10 +5,13 @@ import { countdownParts, formatET } from '../lib/time.ts'
 import { getPrefs } from '../lib/identity.ts'
 import { Celebration } from '../components/Modal.tsx'
 import { MiniHouse } from '../components/MiniHouse.tsx'
-import { Defs, GreatTree, Present } from '../village/Scenery.tsx'
+import { Defs, GreatTree } from '../village/Scenery.tsx'
+import { WrappedPresent, PAPERS } from '../components/Presents.tsx'
 import { Snow } from '../village/Snow.tsx'
 
-const BOX = [['#b3263a', '#f2cf6b'], ['#1f4d36', '#c9a44c'], ['#13223f', '#e8eef8'], ['#6e1b2b', '#f2cf6b']]
+/** the four awards, in ceremony order (titles only — winners come from the server after release) */
+export const AWARD_TITLES = ['People\x27s Choice', 'Creative Excellence', 'Business Impact', 'Campaign of the Season']
+const AWARD_PAPER = [PAPERS[0], PAPERS[1], PAPERS[3], PAPERS[4]]
 const MESSAGES: Record<string, string> = {
   peoples_choice: 'Congratulations! Your classmates and guests picked your campaign as their favorite.',
   creative_excellence: 'Congratulations! Your ideas sparkled brightest for creativity.',
@@ -21,6 +24,12 @@ export function AwardsCeremony({ awards, preview = false }: { awards: PublicAwar
   const reduced = getPrefs().reducedMotion
   const [sid, setSid] = useState(awards.sessions[0]?.id ?? '')
   const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const [opening, setOpening] = useState<string | null>(null)
+  const unwrap = (k: string) => {
+    if (reduced) { setOpened((o) => ({ ...o, [k]: true })); return }
+    setOpening(k)
+    setTimeout(() => { setOpened((o) => ({ ...o, [k]: true })); setOpening(null) }, 750)
+  }
   const sess = awards.sessions.find((s) => s.id === sid)
   return (
     <section className="ceremony" aria-label="Award presents">
@@ -33,16 +42,16 @@ export function AwardsCeremony({ awards, preview = false }: { awards: PublicAwar
           const k = `${sess.id}:${a.key}`
           const open = opened[k]
           return (
-            <div key={k} className={`award-gift${open ? ' open' : ''}${reduced ? ' reduced' : ''}`}>
+            <div key={k} className={`award-gift${open ? ' open' : ''}${opening === k ? ' opening' : ''}${reduced ? ' reduced' : ''}`}>
               {!open ? (
-                <button type="button" className="unwrap" onClick={() => setOpened((o) => ({ ...o, [k]: true }))} aria-label={`Unwrap the ${a.title}`}>
-                  <svg viewBox="-80 -150 160 160" aria-hidden="true"><Present x={0} y={0} w={130} h={100} color={BOX[i % 4][0]} ribbon={BOX[i % 4][1]} /></svg>
+                <button type="button" className="unwrap" onClick={() => unwrap(k)} disabled={opening !== null} aria-label={`Open the ${a.title} award`}>
+                  <svg viewBox="-80 -170 160 180" aria-hidden="true"><WrappedPresent w={124} h={96} paper={AWARD_PAPER[i % 4]} /></svg>
                   <span className="award-name">{a.title}</span>
-                  <span className="tap">Tap to unwrap</span>
+                  <span className="tap">{opening === k ? 'Opening…' : 'Tap to reveal'}</span>
                 </button>
               ) : (
                 <div className="award-card" role="status">
-                  {!reduced && <Celebration reduced={reduced} text="" />}
+                  {!reduced && <Celebration reduced={reduced} />}
                   <p className="award-name">{a.title}</p>
                   <MiniHouse style={a.style} size={120} />
                   <p className="award-winner">Group {a.groupNumber}</p>
@@ -58,7 +67,7 @@ export function AwardsCeremony({ awards, preview = false }: { awards: PublicAwar
   )
 }
 
-export function GiftReveal() {
+export function WinnersReveal() {
   const [st, setSt] = useState<RevealState | null>(null)
   const [skew, setSkew] = useState(0)
   const [now, setNow] = useState(Date.now())
@@ -83,23 +92,30 @@ export function GiftReveal() {
       <Snow running={!reduced} density={80} />
       <header className="reveal-head">
         <a href="#/" className="btn ghost small">← Village entrances</a>
-        <h1 className="title">The Christmas Gift Reveal</h1>
-        <p className="subtitle">{st ? formatET(st.revealAt) : 'Friday, December 11 · 6:00 PM ET'}</p>
+        <p className="kicker">Audience Choice Voting · Award Reveal</p>
+        <h1 className="title">Winners Reveal</h1>
+        <p className="subtitle">{st?.state === 'released' ? 'Discover the Winners' : <>Discover the Winners on <time dateTime={st?.revealAt}>{st ? formatET(st.revealAt) : 'Friday, December 11 · 6:00 PM ET'}</time></>}</p>
       </header>
       {err && <p className="error" role="alert">{err}</p>}
-      {!st && !err && <p className="loading">Wrapping the presents…</p>}
+      {!st && !err && <p className="loading">Loading the award reveal…</p>}
       {st && st.state !== 'released' && (
         <div className="reveal-wait">
-          <svg viewBox="300 280 1000 560" className="reveal-tree" aria-hidden="true"><Defs /><GreatTree x={800} y={760} onActivate={() => {}} done={false} ready={false} /></svg>
+          <svg viewBox="300 280 1000 560" className="reveal-tree" aria-hidden="true"><Defs /><GreatTree x={800} y={760} onActivate={() => {}} done={false} ready={false} decorative /></svg>
           {st.state === 'countdown' ? (
             <div className="countdown" aria-label={`Awards are revealed in ${c.days} days, ${c.hours} hours, ${c.minutes} minutes`}>
               {(['days', 'hours', 'minutes', 'seconds'] as const).map((k) => <div key={k} className="cd-box"><span className="cd-num">{String(c[k]).padStart(2, '0')}</span><span className="cd-lab">{k}</span></div>)}
             </div>
-          ) : <p className="preparing" role="status">The gifts are being prepared.<br />Please check back soon!</p>}
-          <div className="locked-gifts" aria-hidden="true">
-            {[0, 1, 2, 3].map((i) => <svg key={i} viewBox="-80 -150 160 160"><Present x={0} y={0} w={120 - i * 12} h={90 - i * 9} color={BOX[i][0]} ribbon={BOX[i][1]} /><text x={0} y={-40} textAnchor="middle" fontSize="28">🔒</text></svg>)}
-          </div>
-          <p className="muted center">Four award presents for each of the four presentation sessions are waiting under the tree.</p>
+          ) : <p className="preparing" role="status">The results are being finalized.<br />Please check back soon!</p>}
+          <ul className="sealed-awards" aria-label="Sealed awards">
+            {AWARD_TITLES.map((t, i) => (
+              <li key={t} className="sealed-award">
+                <svg viewBox="-80 -170 160 180" aria-hidden="true"><WrappedPresent w={124 - i * 6} h={94 - i * 5} paper={AWARD_PAPER[i]} seal /></svg>
+                <span className="award-name">{t}</span>
+                <span className="sealed-note"><span aria-hidden="true">🔒 </span>Sealed until the reveal</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted center">Each presentation session has these four awards. Winners are released by the instructor from the server after {st ? formatET(st.revealAt) : 'the reveal time'} — nothing about them is stored in this page.</p>
         </div>
       )}
       {st?.state === 'released' && st.awards && <AwardsCeremony awards={st.awards} />}

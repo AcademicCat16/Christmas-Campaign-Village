@@ -2,7 +2,7 @@ import { Building } from '../village/Building.tsx'
 import { STYLES } from '../village/Building.tsx'
 import { C, S } from '../village/iso.ts'
 
-/** A small static rendering of a group's building (used in modals, ranking cards and the gift reveal). */
+/** A small static rendering of a group's building (used in modals, ranking cards and the Winners Reveal). */
 export function MiniHouse({ style, size = 120 }: { style: string; size?: number }) {
   const s = STYLES[style] ?? STYLES.cafe
   const w = (s.W + s.D) * C + 40, h = s.H + Math.max(s.R, 40) + 120

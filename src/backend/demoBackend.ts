@@ -3,12 +3,13 @@
  * localStorage. Session timing uses the device clock (demo only — live mode uses server time).
  */
 import type { Backend, EffStatus, EntryResult, InstructorData, PublicAwards, RawStatus, RevealState, SubmitResult, Village } from '../lib/types.ts'
-import { DEMO_GROUPS, DEMO_SESSIONS, DEMO_STUDENTS } from './demoData.ts'
-import { DEFAULT_REVEAL_UTC, dateInET } from '../lib/time.ts'
+import { DEMO_GROUPS, DEMO_SESSIONS, DEMO_STUDENTS, SCENARIO_DAY, type DemoScenario } from './demoData.ts'
+import { DEFAULT_REVEAL_UTC } from '../lib/time.ts'
 import { isComplete } from '../lib/questions.ts'
 
 interface DemoDb {
-  version: 1
+  version: 2
+  scenario: DemoScenario
   sessions: Record<string, { rawStatus: RawStatus; opensAt: string | null; closesAt: string | null; blockedReason: string | null }>
   attendance: { sessionId: string; studentId: string; firstEntryAt: string; lastActivityAt: string; visitCount: number }[]
   evaluations: { id: string; sessionId: string; groupId: string; studentId: string; ratings: number[]; token: string; seconds: number | null; submittedAt: string; updatedAt: string; editCount: number }[]
@@ -25,7 +26,7 @@ const nowIso = () => new Date().toISOString()
 
 function seeded(): DemoDb {
   const db: DemoDb = {
-    version: 1, attendance: [], evaluations: [], ballots: [], exceptions: [], snapshots: [], audit: [], revealAt: DEFAULT_REVEAL_UTC, instructor: false,
+    version: 2, scenario: 'tuesday', attendance: [], evaluations: [], ballots: [], exceptions: [], snapshots: [], audit: [], revealAt: DEFAULT_REVEAL_UTC, instructor: false,
     sessions: Object.fromEntries(DEMO_SESSIONS.map((s) => [s.id, { rawStatus: s.rawStatus, opensAt: null, closesAt: null, blockedReason: null }])),
   }
   // Sample responses from about half of the fictional audience in the two Tuesday villages (so analytics have data).
@@ -60,12 +61,12 @@ export class DemoBackend implements Backend {
   constructor() {
     let db: DemoDb | null
     try { db = JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { db = null }
-    this.db = db && db.version === 1 ? db : seeded()
+    this.db = db && db.version === 2 ? db : seeded()
     this.save()
   }
   private save() { try { localStorage.setItem(KEY, JSON.stringify(this.db)) } catch { /* ignore */ } }
   reset() { this.db = seeded(); this.save() }
-  clearResponses() { this.db = { ...seeded(), attendance: [], evaluations: [], ballots: [] }; this.save() }
+  clearResponses() { this.db = { ...seeded(), scenario: this.db.scenario, sessions: this.db.sessions, attendance: [], evaluations: [], ballots: [] }; this.save() }
   private delay<T>(v: T, ms = 220): Promise<T> { return new Promise((r) => setTimeout(() => r(structuredClone(v)), ms)) }
 
   private status(id: string): EffStatus {
@@ -74,7 +75,18 @@ export class DemoBackend implements Backend {
     if (s.rawStatus === 'paused') return 'paused'
     const now = Date.now()
     if (s.rawStatus === 'scheduled') return now < Date.parse(s.opensAt!) ? 'upcoming' : now < Date.parse(s.closesAt!) ? 'open' : 'closed'
-    return dateInET(new Date()) < meta.day ? 'upcoming' : 'closed'
+    // closed sessions: before their day they are 'upcoming' (locked), afterwards 'closed'. The demo's "today" is the scenario day.
+    return SCENARIO_DAY[this.db.scenario] < meta.day ? 'upcoming' : 'closed'
+  }
+  get scenario(): DemoScenario { return this.db.scenario }
+  /** Instructor demo control: pretend it is Tuesday (Tuesday open, Friday locked) or Friday (Tuesday closed, Friday open). */
+  setScenario(s: DemoScenario) {
+    this.db.scenario = s
+    for (const m of DEMO_SESSIONS) {
+      const open = SCENARIO_DAY[s] === m.day
+      this.db.sessions[m.id] = { ...this.db.sessions[m.id], rawStatus: open ? 'open' : 'closed', opensAt: null, closesAt: null }
+    }
+    this.audit('demo_scenario', null, null, null, { scenario: s }); this.save()
   }
   private released() { return Date.now() >= Date.parse(this.db.revealAt) && this.db.snapshots.some((s) => !s.revokedAt) }
   private audit(kind: string, sessionId: string | null, studentId: string | null, groupId: string | null, detail: Record<string, unknown> = {}) {

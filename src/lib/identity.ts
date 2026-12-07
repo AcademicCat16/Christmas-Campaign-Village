@@ -32,6 +32,7 @@ export const saveSubmitted = (s: string, st: string, g: string, r: number[]) => 
 export const getSubmittedRanking = (s: string, st: string) => get<string[]>(k('ranking', s, st))
 export const saveSubmittedRanking = (s: string, st: string, order: string[]) => set(k('ranking', s, st), order)
 
-export interface Prefs { reducedMotion: boolean; paused: boolean; listView: boolean; music: boolean }
-export const getPrefs = (): Prefs => ({ reducedMotion: matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, paused: false, listView: false, music: false, ...(get<Partial<Prefs>>(k('prefs')) ?? {}) })
+export type Graphics = 'auto' | 'high' | 'low'
+export interface Prefs { reducedMotion: boolean; paused: boolean; listView: boolean; music: boolean; graphics: Graphics }
+export const getPrefs = (): Prefs => ({ reducedMotion: matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, paused: false, listView: false, music: false, graphics: 'auto', ...(get<Partial<Prefs>>(k('prefs')) ?? {}) })
 export const savePrefs = (p: Prefs) => set(k('prefs'), p)

@@ -30,12 +30,15 @@ export function Modal({ title, onClose, children, wide = false, className = '' }
   )
 }
 
-/** A short festive burst (confetti + stars). Purely decorative; respects reduced motion. */
-export function Celebration({ reduced, text }: { reduced: boolean; text: string }) {
+/**
+ * A short festive confetti burst. Purely decorative: an absolutely positioned, pointer-transparent layer that
+ * covers its positioned parent and holds NO text, so it can never overlap or displace the content in flow.
+ */
+export function Celebration({ reduced }: { reduced: boolean }) {
+  if (reduced) return null
   return (
-    <div className={`celebrate${reduced ? ' reduced' : ''}`} role="status" aria-live="polite">
-      {!reduced && Array.from({ length: 28 }, (_, i) => <i key={i} style={{ ['--i' as string]: i, left: `${(i * 37) % 100}%`, background: ['#c9a44c', '#b3263a', '#1f4d36', '#f6eedc', '#f2cf6b'][i % 5] }} />)}
-      <div className="celebrate-text">{text}</div>
+    <div className="celebrate" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ ['--i' as string]: i, left: `${(i * 37) % 100}%`, background: ['#c9a44c', '#b3263a', '#1f4d36', '#f6eedc', '#f2cf6b'][i % 5] }} />)}
     </div>
   )
 }

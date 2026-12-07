@@ -14,7 +14,7 @@
    session is open.
 5. **Rank at the great tree.** When every campaign you can evaluate is done, the tree sign opens. Put each campaign
    on a present — the **largest present is 1st place**. Drag, tap-then-tap, or use the Rank menu.
-6. **The Gift Reveal.** The awards unwrap on **Friday, December 11, 2026 at 6:00 PM Eastern** at the Gift Reveal page.
+6. **The Winners Reveal.** Discover the winners on **Friday, December 11, 2026 at 6:00 PM Eastern** on the Winners Reveal page (once the instructor releases the results).
 
 Accessibility: every action works with the keyboard; **Pause animation** and **Reduced motion** stop the movement;
 **List view** shows everything without the illustrated scene.

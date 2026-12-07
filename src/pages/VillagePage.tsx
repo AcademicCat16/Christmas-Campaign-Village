@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { backend } from '../backend/index.ts'
 import type { EntryResult, Village, VillageGroup } from '../lib/types.ts'
 import { errorText } from '../lib/types.ts'
 import { getIdentity, setIdentity, clearIdentity, editToken, getPrefs, savePrefs, type Identity, type Prefs } from '../lib/identity.ts'
 import { formatDateET } from '../lib/time.ts'
 import { VillageScene } from '../village/VillageScene.tsx'
+import { autoQuality, webglAvailable } from '../village3d/support.ts'
+
+const Village3D = lazy(() => import('../village3d/Village3D.tsx'))
 import { Snow } from '../village/Snow.tsx'
 import { FestivalPass } from '../components/FestivalPass.tsx'
 import { EvaluationModal } from '../components/EvaluationModal.tsx'
@@ -26,6 +29,8 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
   const [hidden, setHidden] = useState(document.hidden)
   const [guestNote, setGuestNote] = useState(false)
   const announce = useRef<HTMLParagraphElement>(null)
+  const [gl, setGl] = useState(webglAvailable)
+  const [glNote, setGlNote] = useState('')
   const setPrefs = (p: Partial<Prefs>) => setPrefsState((x) => { const n = { ...x, ...p }; savePrefs(n); return n })
 
   useEffect(() => { const on = () => setHidden(document.hidden); document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on) }, [])
@@ -56,6 +61,18 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
   if (!village) return <div className="page-msg"><p className="loading">Building the village…</p></div>
 
   const status = entry?.status ?? village.session.status
+  // Locked festivals (upcoming / closed) show a lock screen even when reached by a direct link. The server is the
+  // authority: enter / submit RPCs reject a locked session regardless of what the page shows.
+  if ((status === 'upcoming' || status === 'closed') && !entry) return (
+    <div className="page-msg locked-village">
+      <div className="lock-big" aria-hidden="true">🔒</div>
+      <h1>{village.session.label} is locked</h1>
+      <p>{status === 'upcoming'
+        ? `This village opens on ${formatDateET(village.session.day)}, during class. Please come back then.`
+        : 'This village is closed. Evaluations and rankings are no longer accepted.'}</p>
+      <a className="btn primary" href="#/">Back to the entrances</a>
+    </div>
+  )
   const canSubmit = status === 'open'
   const closedReason = status === 'paused' ? 'The instructor has paused this festival for a moment.' : status === 'open' ? undefined : 'This festival is not open for evaluations.'
   const groups = village.groups
@@ -138,9 +155,20 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
         </section>
       ) : (
         <div className="scene-holder">
-          <VillageScene groups={groups} stateOf={stateOf} labelOf={labelOf} onBuilding={openBuilding} onTree={openTree}
-            treeDone={!!entry?.rankingDone} treeReady={rankReady} animate={!prefs.reducedMotion} paused={!animate} openingId={opening} />
-          <Snow running={animate} />
+          {gl ? (
+            <Suspense fallback={<p className="v3d-loading" role="status">Building the village…</p>}>
+              <Village3D groups={groups} stateOf={stateOf} labelOf={labelOf} onBuilding={(g) => { if (ident) setModal({ kind: 'eval', group: g }) }} onTree={openTree}
+                treeDone={!!entry?.rankingDone} treeReady={rankReady} animate={animate} reduced={prefs.reducedMotion}
+                quality={prefs.graphics === 'auto' ? autoQuality() : prefs.graphics} auto={prefs.graphics === 'auto'}
+                onQuality={(q) => setPrefs({ graphics: q })}
+                onFail={() => { setGl(false); setGlNote('3-D graphics are not available in this browser, so the simple village view is shown. Every feature still works.') }} />
+            </Suspense>
+          ) : (<>
+            <VillageScene groups={groups} stateOf={stateOf} labelOf={labelOf} onBuilding={openBuilding} onTree={openTree}
+              treeDone={!!entry?.rankingDone} treeReady={rankReady} animate={!prefs.reducedMotion} paused={!animate} openingId={opening} />
+            <Snow running={animate} />
+          </>)}
+          {glNote && <p className="gl-note" role="status">{glNote}</p>}
           {!ident && <div className="scene-veil" aria-hidden="true" />}
         </div>
       )}

@@ -26,7 +26,7 @@ snapshot stores only the public payload. Scores stay instructor-only.
 
 ## Ceremony
 
-`#/awards` shows a countdown, then four wrapped gifts per session. Each gift unwraps on click (or all at once),
+`#/awards` shows a countdown with four sealed award presents, then the four awards per session. Each award is revealed on click (or all at once),
 with confetti unless reduced motion is on. The instructor can preview the same ceremony privately from the
 dashboard before the reveal.
 

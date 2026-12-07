@@ -3,7 +3,7 @@ import { IS_DEMO } from './config.ts'
 import { DemoBanner } from './components/Modal.tsx'
 import { Home } from './pages/Home.tsx'
 import { VillagePage } from './pages/VillagePage.tsx'
-import { GiftReveal } from './pages/GiftReveal.tsx'
+import { WinnersReveal } from './pages/WinnersReveal.tsx'
 import { StudentGuide } from './pages/StudentGuide.tsx'
 import { Instructor } from './pages/Instructor.tsx'
 
@@ -26,7 +26,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
   useEffect(() => {
-    const t = { home: '', village: 'Village', awards: 'Christmas Gift Reveal', guide: 'Student Guide', instructor: 'Instructor' }[route.page]
+    const t = { home: '', village: 'Village', awards: 'Winners Reveal', guide: 'Student Guide', instructor: 'Instructor' }[route.page]
     document.title = t ? `${t} · Christmas Campaign Village` : 'Christmas Campaign Village'
   }, [route])
   return (
@@ -36,7 +36,7 @@ export function App() {
       <main id="main">
         {route.page === 'home' && <Home />}
         {route.page === 'village' && <VillagePage key={route.id} sessionId={route.id} />}
-        {route.page === 'awards' && <GiftReveal />}
+        {route.page === 'awards' && <WinnersReveal />}
         {route.page === 'guide' && <StudentGuide />}
         {route.page === 'instructor' && <Instructor />}
       </main>

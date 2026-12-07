@@ -4,21 +4,15 @@ import { MiniHouse } from './MiniHouse.tsx'
 import type { VillageGroup, SubmitResult } from '../lib/types.ts'
 import { errorText } from '../lib/types.ts'
 import { getSubmittedRanking, saveSubmittedRanking } from '../lib/identity.ts'
+import { IS_DEMO } from '../config.ts'
+import { WrappedPresent, PAPERS } from './Presents.tsx'
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
-const COLORS = [['#b3263a', '#f2cf6b'], ['#1f4d36', '#c9a44c'], ['#13223f', '#e8eef8'], ['#6e1b2b', '#f2cf6b'], ['#8a5a35', '#f6eedc']]
-
 function Gift({ rank, total, filled }: { rank: number; total: number; filled: boolean }) {
   const scale = total <= 1 ? 1 : 1 - (rank / (total - 1 || 1)) * 0.42
-  const [box, rib] = COLORS[rank % COLORS.length]
-  const w = 120 * scale, h = 92 * scale
   return (
-    <svg viewBox="-70 -130 140 140" className={`gift${filled ? ' filled' : ''}`} aria-hidden="true">
-      <ellipse cx={0} cy={4} rx={w / 2 + 8} ry={6} fill="#000" opacity={0.15} />
-      <rect x={-w / 2} y={-h} width={w} height={h} rx={4} fill={box} />
-      <rect x={-w * 0.08} y={-h} width={w * 0.16} height={h} fill={rib} />
-      <rect x={-w / 2 - 5} y={-h - 12 * scale} width={w + 10} height={14 * scale} rx={3} fill={box} stroke="#000" strokeOpacity={0.15} />
-      <path d={`M0,${-h - 12 * scale} c${-22 * scale},${-26 * scale} ${-40 * scale},${-4 * scale} 0,0 c${22 * scale},${-26 * scale} ${40 * scale},${-4 * scale} 0,0`} fill="none" stroke={rib} strokeWidth={6 * scale} />
+    <svg viewBox="-80 -160 160 170" className={`gift${filled ? " filled" : ""}`} aria-hidden="true">
+      <WrappedPresent w={118 * scale} h={88 * scale} paper={PAPERS[rank % PAPERS.length]} />
     </svg>
   )
 }
@@ -73,9 +67,9 @@ export function RankingModal({ groups, sessionId, studentId, reduced, canSubmit,
   )
   if (step === 'done') return (
     <Modal title="Ranking submitted" onClose={onClose} className="rank">
-      <Celebration reduced={reduced} text="Your gifts are under the tree!" />
-      <h2>Thank you for choosing your favorites!</h2>
-      <p className="notice green" role="status">Your ranking was saved on the server. Results stay secret until the Christmas Gift Reveal on <strong>Friday, December 11 at 6:00 PM ET</strong>.</p>
+      <Celebration reduced={reduced} />
+      <h2 className="done-title">Thank you for choosing your favorites!</h2>
+      <p className="notice green" role="status">{IS_DEMO ? 'Your demo ranking was recorded in this browser only — nothing was sent to a server.' : 'Your ranking was saved on the server.'} Results stay secret until the Winners Reveal on <strong>Friday, December 11 at 6:00 PM ET</strong>.</p>
       <button type="button" className="btn primary" onClick={onClose} data-autofocus>Back to the village</button>
     </Modal>
   )
@@ -113,7 +107,7 @@ export function RankingModal({ groups, sessionId, studentId, reduced, canSubmit,
         {error && <p className="error" role="alert">{error}</p>}
         <div className="eval-nav">
           <button type="button" className="btn" onClick={() => setStep('rank')}>← Change</button>
-          <button type="button" className="btn gold" onClick={doSubmit} disabled={busy || !canSubmit} aria-busy={busy}>{busy ? 'Wrapping your gifts…' : 'Submit ranking'}</button>
+          <button type="button" className="btn gold" onClick={doSubmit} disabled={busy || !canSubmit} aria-busy={busy}>{busy ? 'Submitting your ranking…' : 'Submit ranking'}</button>
         </div>
       </>}
     </Modal>

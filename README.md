@@ -6,7 +6,7 @@ campaign presentations (Tuesday Dec 8 and Friday Dec 11, 2026, sections 01 and 0
 Students enter a session, choose their name on a **Festival Pass**, walk an animated 2.5D Christmas village with one
 building per presenting group, rate each campaign on ten 1–100 sliders, and then rank the campaigns by placing them
 on presents of different sizes under the great tree. The instructor watches attendance and results live, exports
-an Excel workbook, approves the four awards, and the **Christmas Gift Reveal** opens automatically on
+an Excel workbook, approves the four awards, and the **Winners Reveal** opens automatically on
 **Friday, December 11, 2026 at 6:00 PM Eastern** (23:00 UTC). The server enforces that time.
 
 > **Current status: DEMO.** The public site runs in demo mode with fictional students and businesses only.

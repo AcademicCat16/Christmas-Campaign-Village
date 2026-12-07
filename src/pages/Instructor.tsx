@@ -6,7 +6,7 @@ import { derive, analyzeSession, buildPublicAwards, qualityFlags, AWARDS } from 
 import { formatET, easternToUtc, utcToEasternParts } from '../lib/time.ts'
 import { CATEGORIES } from '../lib/questions.ts'
 import { BarChart, Radar, Heatmap, Histogram, Composition, Progress } from '../components/Charts.tsx'
-import { AwardsCeremony } from './GiftReveal.tsx'
+import { AwardsCeremony } from './WinnersReveal.tsx'
 import { buildSheets, buildWorkbook, sheetToCsv, download } from '../lib/exportXlsx.ts'
 
 const TABS = [['A', 'Sessions'], ['B', 'Attendance & Extra Credit'], ['C', 'Group Performance'], ['D', 'Visual Analytics'], ['E', 'Ranking Results'], ['F', 'Awards'], ['G', 'Data Quality'], ['H', 'Export Center']] as const
@@ -102,6 +102,17 @@ function Sessions({ d, act }: { d: InstructorData; act: Act }) {
   const set = (id: string, status: RawStatus, word: string) => { if (confirm(`${word} "${d.sessions.find((s) => s.id === id)!.label}"?`)) void act(async () => (await backend()).setSessionStatus(id, status), `${word}: done.`) }
   return (
     <div>
+      {IS_DEMO && demoBackend() && (
+        <div className="card demo-scenario">
+          <p><strong>Demo scenario (private demo control).</strong> Currently: <strong>{demoBackend()!.scenario === 'friday' ? 'Friday' : 'Tuesday'}</strong>.
+            Tuesday opens both Tuesday villages and locks both Friday villages; Friday closes the Tuesday villages and opens the Friday ones.
+            In live mode, availability comes only from the server clock and your session settings.</p>
+          <div className="row">
+            <button type="button" className="btn small" aria-pressed={demoBackend()!.scenario === 'tuesday'} onClick={() => void act(async () => demoBackend()!.setScenario('tuesday'), 'Demo scenario: Tuesday.')}>Tuesday scenario</button>
+            <button type="button" className="btn small" aria-pressed={demoBackend()!.scenario === 'friday'} onClick={() => void act(async () => demoBackend()!.setScenario('friday'), 'Demo scenario: Friday.')}>Friday scenario</button>
+          </div>
+        </div>
+      )}
       <p className="muted">Default: every session stays <strong>closed</strong> until you open it. “Upcoming” is a closed session before its date. Times are Eastern.</p>
       <div className="table-wrap"><table className="data">
         <thead><tr><th>Session</th><th>Date</th><th>Status</th><th>Presenting groups</th><th>Participants</th><th>Evaluations</th><th>Ballots</th><th>Controls</th></tr></thead>
@@ -271,7 +282,7 @@ function Awards({ d, act }: { d: InstructorData; act: Act }) {
   return (
     <div>
       <div className="card award-status">
-        <p><strong>Reveal time:</strong> {formatET(d.settings.revealAt)} · <strong>Status:</strong> {released ? 'RELEASED (locked)' : latest ? `Approved ${formatET(latest.approvedAt)} — will publish at the reveal time` : 'Not approved — students will see “The gifts are being prepared”.'}</p>
+        <p><strong>Reveal time:</strong> {formatET(d.settings.revealAt)} · <strong>Status:</strong> {released ? 'RELEASED (locked)' : latest ? `Approved ${formatET(latest.approvedAt)} — will publish at the reveal time` : 'Not approved — students will see “The results are being finalized”.'}</p>
         {!released && <div className="row">
           <label>Reveal date<input type="date" value={rev.date} onChange={(e) => setRev({ ...rev, date: e.target.value })} /></label>
           <label>Time (ET)<input type="time" value={rev.time} onChange={(e) => setRev({ ...rev, time: e.target.value })} /></label>

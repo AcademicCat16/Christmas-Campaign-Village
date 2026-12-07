@@ -1,11 +1,15 @@
 /** FICTIONAL demo data — invented students and businesses. Never loaded in live mode, never sent to Supabase. */
 import type { VillageGroup } from '../lib/types.ts'
 
+/** Demo scenarios: which presentation day the demo pretends it is. Tuesday is the default. */
+export type DemoScenario = 'tuesday' | 'friday'
+export const SCENARIO_DAY: Record<DemoScenario, string> = { tuesday: '2026-12-08', friday: '2026-12-11' }
+
 export const DEMO_SESSIONS = [
   { id: 'tue-01', courseCode: 'MKTG 2241-01', day: '2026-12-08', label: 'Tuesday · MKTG 2241-01', rawStatus: 'open' as const },
   { id: 'tue-02', courseCode: 'MKTG 2241-02', day: '2026-12-08', label: 'Tuesday · MKTG 2241-02', rawStatus: 'open' as const },
   { id: 'fri-01', courseCode: 'MKTG 2241-01', day: '2026-12-11', label: 'Friday · MKTG 2241-01', rawStatus: 'closed' as const },
-  { id: 'fri-02', courseCode: 'MKTG 2241-02', day: '2026-12-11', label: 'Friday · MKTG 2241-02', rawStatus: 'paused' as const },
+  { id: 'fri-02', courseCode: 'MKTG 2241-02', day: '2026-12-11', label: 'Friday · MKTG 2241-02', rawStatus: 'closed' as const },
 ]
 
 type G = Omit<VillageGroup, 'courseCode' | 'logo'> & { sessionId: string }

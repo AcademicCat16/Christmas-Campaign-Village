@@ -48,7 +48,7 @@ are used; every building is an original illustration.
 3. **Village** — one building per presenting group; the student's own group is marked and cannot be evaluated.
 4. **Evaluation** — ten questions in five categories, 0–100 sliders where 0 means “not answered yet”.
 5. **Ranking** — once every eligible group is evaluated, the tree sign opens the ranking ceremony.
-6. **Gift Reveal** — at the reveal time the four awards for each session unwrap at `#/awards`.
+6. **Winners Reveal** — at the reveal time, after instructor approval and server-side release, the four awards for each session are revealed at `#/awards`.
 
 ## Instructor flow
 
