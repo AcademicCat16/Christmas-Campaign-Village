@@ -1,4 +1,21 @@
-# Final report — Mission 01 handoff
+# Final report
+
+## Current status — Mission 03 (Monday, December 7, 2026)
+
+- **Site:** https://academiccat16.github.io/Christmas-Campaign-Village/ — **LIVE mode** (real sessions and clients, no
+  demo banner). All four sessions **closed**; awards **unreleased** (reveal Fri Dec 11 2026, 6:00 PM ET, only after
+  instructor approval).
+- **Database:** schema + Mission 03 hardening applied; roster imported and reconciled (86 · 14 groups · 58 memberships ·
+  4 sessions); no responses, ballots, attendance or awards yet.
+- **Instructor:** the Fairfield instructor account is linked; please sign in once to confirm, and re-check that public sign-up is off.
+- **Before class:** follow [docs/CLASS_DAY_CHECKLIST.md](docs/CLASS_DAY_CHECKLIST.md).
+- Details: [docs/MISSION_03_REPORT.md](docs/MISSION_03_REPORT.md). Rollback tags: `mission-02-rollback`, `mission-01-rollback`.
+
+The Mission 01 handoff below is kept for reference; where it says "demo only" or "not applied", Mission 03 supersedes it.
+
+---
+
+## Mission 01 handoff
 
 Prepared Sunday, December 6, 2026. Labels: **COMPLETED** · **TESTED** · **DEPLOYED** · **PARTIALLY COMPLETED** ·
 **BLOCKED** · **REQUIRES INSTRUCTOR APPROVAL**. Counts only; no student names appear in this repository.

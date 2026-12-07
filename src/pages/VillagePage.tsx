@@ -129,7 +129,7 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
       {error && <p className="error banner" role="alert">{error}</p>}
       {guestNote && entry?.isGuest && (
         <div className="notice gold guest-note" role="status">
-          <strong>Welcome, guest visitor!</strong> Your participation will be recorded for extra credit.
+          <strong>Welcome, guest visitor!</strong> Your participation will be recorded for your instructor (possible extra credit).
           <button type="button" className="btn small" onClick={() => setGuestNote(false)}>OK</button>
         </div>
       )}

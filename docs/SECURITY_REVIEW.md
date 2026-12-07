@@ -41,3 +41,28 @@ the instructor's password.
   `uuid` and their parents). The affected code paths (file-system globbing; `uuid` v3/v5/v6 with a caller buffer)
   are not used when ExcelJS writes a workbook in the instructor's browser, and the only offered fix is a breaking
   downgrade. ExcelJS loads only in the instructor dashboard. Review again before going live.
+
+## Mission 03 production review (Dec 7, 2026)
+
+Verified against the **production** project (read-only queries and anonymous requests with the publishable key):
+
+| Check | Result |
+|---|---|
+| RLS on every public table | 16 / 16 tables, one `instructor_read` select policy each |
+| Table privileges for `anon` / `authenticated` | no anon privileges; authenticated has SELECT only (filtered by RLS) and no write privileges |
+| Anonymous REST reads of students, evaluations, attendance, sessions, settings, audit, awards, instructors | all `42501 permission denied` |
+| Anonymous insert into `evaluations` | `permission denied` |
+| Functions callable by `anon` | exactly the 9 student/public RPCs; `instr_*` need sign-in **and** an `instructors` row; helpers callable by nobody |
+| SECURITY DEFINER functions | all pin `search_path` (`public`, or `public, extensions` for hashing) |
+| Roster while all sessions are closed | `list_course_students` returns `[]` |
+| Award reveal before Dec 11 23:00 UTC | `countdown`, no winner data |
+| Wrong instructor password | `invalid_credentials` |
+| Anonymous auth users | disabled; 0 anonymous users; phone auth off |
+| `supabase db lint` | 2 cosmetic warnings (unused loop-variable declaration in two functions); no errors |
+| Live build | publishable key only, no source maps, no service-role text (`scripts/check-live-env.mjs`); no student names (`check:publish`) |
+
+New server rules (migration `20261207000001`): sessions open/pause/schedule only on their own ET date; audited
+override with a reason; sessions left open close at midnight; ballot writes count toward the per-student rate limit.
+
+These checks reduce risk; they do not guarantee security. The honor-system identity and the public name list
+during open sessions remain as described above. Public sign-up: see KNOWN_LIMITATIONS.md item 1.

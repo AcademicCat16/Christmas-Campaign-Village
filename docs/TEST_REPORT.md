@@ -75,3 +75,18 @@ The pages were rendered in Chrome and the screenshots in `tests/output/e2e-chrom
 desktop and mobile, evaluation modal, ranking ceremony, dashboard tabs, countdown, gift reveal). Fixes made during
 review: overlapping buildings and sled hill, snow drift covering façades, sign text size, toolbar clipping.
 Not tested: Safari, Firefox, screen readers.
+
+## Mission 03 additions (Dec 7, 2026)
+
+| Suite | Result |
+|---|---|
+| Unit | **24 / 24** (new: rankingResults vs an independent exact-arithmetic reference, 600 random 2-, 3- and 4-group sessions × 4 views; hand-checked example) |
+| Database | **28 / 28** locally (27 in CI; the private-seed test is skipped there). New: presentation-date rules (incl. midnight ET), audited override, scheduling, roster exposure by date, direct-request attacks (section-qualified self-evaluation, wrong session, non-integer / 0 / negative / 2-D ratings, injection text), guest attendance, ballot rate limit, DB ballots vs SQL Borda reference, reveal at 22:59:59 vs 23:00:00 UTC with a temporary test clock, private seed loaded twice and reconciled |
+| Concurrency | 50 simultaneous synthetic students with double-submits and duplicate tabs (embedded Postgres): no loss, no duplicates |
+| Browser | 17 / 17 on the demo build (CI) |
+| Live build (local preview against production, read-only) | real sessions, no demo banner, all four entrances locked, locked direct navigation, sealed reveal with server countdown, email + password form; requests only to the site and Supabase |
+| Production checks | see SECURITY_REVIEW.md, Mission 03 |
+
+Not done, by design: no write tests against production (no test identities were approved), no production load
+test, no real-device testing. Mobile, low graphics, reduced motion, software GL, WebGL fallback and list view are
+covered by the browser suite in **simulated** Chrome environments, not on real hardware.

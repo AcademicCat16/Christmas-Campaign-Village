@@ -6,7 +6,11 @@ Open `#/instructor`. In **live** mode, sign in with the e-mail and password of y
 (e-mail + password only — no magic links). Your password is never stored by this app, in GitHub or in the browser's
 localStorage; Supabase keeps the session token. In **demo** mode, use **Enter the demo dashboard**.
 
-### Creating the instructor account (once, live mode only — you do this yourself)
+### The instructor account
+
+Done on Dec 7, 2026: your Fairfield account exists (auto-confirmed) and is linked as an instructor. Public sign-up
+should stay **off** (Authentication → Sign In / Providers → “Allow new users to sign up” → off → Save). To add
+another instructor later, repeat these steps:
 
 1. Supabase dashboard → Authentication → Users → **Add user** → *Create new user* with your e-mail and a password
    you choose. Tick “Auto confirm user”. Do not paste this password into chat or any file.
@@ -20,7 +24,11 @@ localStorage; Supabase keeps the session token. In **demo** mode, use **Enter th
 
 ## Before a session
 
-- **A · Sessions** — every real session starts **closed**. Press **Open** when the presentations begin; **Pause**
+- **A · Sessions** — every real session starts **closed**. The server allows **Open**, **Pause** and **Schedule** only on
+  the session’s own presentation date (Eastern); on any other date the dashboard refuses, and an exceptional
+  override needs your confirmation and a written reason (audited, valid for that day only). A session left open
+  closes itself at midnight. **Schedule…** can be set in advance (e.g. Monday for Tuesday) as long as the window is
+  on the presentation date. See [CLASS_DAY_CHECKLIST.md](CLASS_DAY_CHECKLIST.md). Press **Open** when the presentations begin; **Pause**
   freezes submissions (students can still look around); **Close** ends it. A closed session that already has
   responses shows **Reopen**. A *block reason* hides a session from students with your message (empty = unblock).
 - Students enter at the public URL → choose the session → Festival Pass.

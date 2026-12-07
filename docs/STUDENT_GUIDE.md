@@ -2,21 +2,29 @@
 
 (The same guide is in the app at `#/guide`.)
 
-1. **Choose your session.** Open the link your instructor gives you and pick the session you are attending
-   (Tuesday or Friday, section 01 or 02). Only open sessions can be entered.
-2. **Get your Festival Pass.** Choose your class, then your name. Choose only your own name — this is an honor
-   system and your instructor can see every entry. If you are visiting another class, you are a **guest** and earn
-   extra credit for taking part.
-3. **Walk the village.** Each building is one presenting group's campaign. Drag to look around, scroll or pinch to
-   zoom, or switch to **List view**. Your own group's building is marked and cannot be evaluated.
-4. **Evaluate each campaign.** Click a building's sign. Move every slider from 0 to your rating between 1 and 100
-   (0 means not answered yet). Review your answers and submit. You can revise them from the same browser while the
-   session is open.
-5. **Rank at the great tree.** When every campaign you can evaluate is done, the tree sign opens. Put each campaign
-   on a present — the **largest present is 1st place**. Drag, tap-then-tap, or use the Rank menu.
-6. **The Winners Reveal.** Discover the winners on **Friday, December 11, 2026 at 6:00 PM Eastern** on the Winners Reveal page (once the instructor releases the results).
+1. **Choose today’s presentation session.** On the home page, pick the entrance for today’s date and class. Locked
+   entrances open on their presentation day.
+2. **Select your class and your name.** Your Festival Pass asks which class you are from, then your name, then
+   **Enter**. No code, password or account.
+3. **Visit the house of the group presenting.** Each house is one team; its sign shows the group number and client.
+   Drag to look around, scroll or pinch to zoom, or switch to **List view**.
+4. **Answer all ten evaluation questions.** Move each slider to a number from 1 (lowest) to 100 (highest).
+   Zero means not answered yet.
+5. **Submit your evaluation.** Wait for the confirmation: a wreath appears on the door once the server has saved
+   it. If the network fails, your answers stay on the device; submit again.
+6. **Repeat for the other eligible groups.** Your own team’s house is view-only.
+7. **Visit the Christmas tree and rank the teams.** Place each campaign on a present; the largest present is 1st.
+8. **Return Friday at 6 PM to open the awards.** Results for all four sessions appear together on Friday,
+   December 11, 6:00 PM Eastern, once the instructor has approved them.
 
-Accessibility: every action works with the keyboard; **Pause animation** and **Reduced motion** stop the movement;
-**List view** shows everything without the illustrated scene.
+## Good to know
 
-Your answers are seen only by your instructor. Classmates never see who gave which rating.
+- You cannot evaluate or rank your own group.
+- Guests (visiting another class’s session) are welcome; participation is recorded and any extra credit is decided
+  by the instructor.
+- Choose only your own name and evaluate only presentations you attended. This is an honor system: choosing a name
+  does not prove who you are, and the instructor can see every entry.
+- You can revise an evaluation from the same browser while the session is open.
+- Accessibility: every action works with the keyboard; **Pause animation**, **Reduced motion**, low graphics and
+  **List view** are available.
+- Your answers are seen only by your instructor.

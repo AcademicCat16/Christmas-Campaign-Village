@@ -1,21 +1,18 @@
 # Known limitations and open questions
 
-## Waiting for the instructor
+## Open items (Mission 03, Dec 7 2026)
 
-1. **Database not applied.** The migration and seed are ready but nothing has been written to Supabase. The
-   remote database must be inspected first (see DEPLOYMENT.md, Stage 2).
-2. **Live switch not made.** The public site is DEMO only.
-3. **Instructor account** must be created by the instructor in the Supabase dashboard.
-4. **Session times:** the schedule file has dates but no start/end times, so sessions are opened and closed by hand
-   from the dashboard (scheduled opening by time is supported by the database if times are provided).
-5. **Cosetta Pizzeria (2241-02 Group 8):** client set by instructor override. The submission file on hand describes
-   a different business (OHSELLA), so the building shows a generic pizzeria and a placeholder description —
-   please supply a one-line description.
-6. **Client logos:** none bundled (permission not established). Buildings are original illustrations.
-7. **Slide-deck evidence** is supporting only; some decks list first names only or no members.
-8. Section 02's Blackboard export was an individual group-members file rather than the group-definitions file the
-   brief mentioned; it was used as the independent check for section 02.
-9. One 2241-01 submission (Group 2) has no file extension; it was read as a PowerPoint file.
+1. **Public sign-up** was still reported as enabled by the server after the instructor's change (checked twice, Dec 7).
+   Please re-check the toggle and press **Save**. Even while enabled, a new account cannot read data or use
+   instructor functions (it has no `instructors` row); this was tested.
+2. **Live instructor sign-in** must be confirmed by the instructor personally (Claude never sees the password).
+3. **Session times** are not in the schedule file: open/close by hand, or schedule ahead on the dashboard.
+4. **Cosetta Pizzeria (2241-02 Group 8):** description is "Pizzeria" by instructor override; the submission on file
+   describes another business.
+5. **Client logos:** none bundled (permission not established). Buildings are original illustrations.
+6. **Email magic links** remain technically available in Supabase's email provider (they cannot be switched off
+   separately from email+password). The app never offers or uses them.
+7. **Real-device testing** (Chromebooks, phones, Safari) was not done by Claude; see TEST_REPORT.md.
 
 ## Design limits
 

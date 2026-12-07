@@ -52,3 +52,11 @@ checks still run; the full check runs on the instructor's machine before every p
 
 Recommended: after grades are final, export the workbook, then delete rows from `evaluations`, `ranking_*`,
 `attendance` and `audit_events` (or the whole schema). The app has no automatic retention job.
+
+## Production (Mission 03)
+
+The production database holds, per student: a random id, class, first and last name, and group. No grades, exam
+scores, university ids, e-mails or websites were imported (the `students` table has no such columns; verified by a
+test). Names are fetched only through `list_course_students`, which returns nothing unless a session is open on its
+own date. The live build contains no student names (publish check on the built files). Exports are made in the
+instructor's browser and are never committed.
