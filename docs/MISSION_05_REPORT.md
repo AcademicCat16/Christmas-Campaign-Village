@@ -103,11 +103,23 @@ Typecheck and lint clean. Publish check passed.
 
 ## 10. Production reconciliation
 
-RECON_PLACEHOLDER
+Read-only queries against project `qffihkwkkyyznvdarmhq`, before and after deployment — **identical**:
+
+| | Students | Groups | Memberships | Sessions | Evaluations | Ballots | Attendance | Award snapshots | Audit events | Reveal |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Before | 86 | 14 | 58 | 4 closed, no overrides | 0 | 0 | 0 | 0 | 0 | 2026-12-11 23:00 UTC |
+| After | 86 | 14 | 58 | 4 closed, no overrides | 0 | 0 | 0 | 0 | 0 | 2026-12-11 23:00 UTC |
+
+No real student activity exists yet, so nothing needed preserving.
 
 ## 11. Deployment
 
-DEPLOY_PLACEHOLDER
+Commit `c9226be` pushed to `main` (no force-push). GitHub Actions run 47790033140: tests on the demo build, Live
+rebuild, key guard and publish check, Pages deploy — **success**. Published site checked: Live mode (no demo
+banner); all four entrances locked; Winners Reveal shows the countdown and **seven** sealed presents (four People’s
+Choice labeled Tuesday/Friday × 2241-01/2241-02, then Creative Excellence, Business Impact and Campaign of the
+Season) with no winner content; `#/preview/awards` refuses without instructor sign-in; only github.io and the
+project’s Supabase host are contacted. Session states and schedules unchanged.
 
 ## 12. Remaining limitations
 
