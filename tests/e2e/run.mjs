@@ -298,8 +298,8 @@ await t('group and tree selection still work after rotating (labels and the 3-D 
   await submitOne(p)
   await p.getByRole('button', { name: 'Back to the village' }).click()
   // click on the building geometry itself (not the label) after rotation
-  await p.waitForTimeout(500)
   for (const [id, name] of [['2241-01-g3', 'Group 3'], ['2241-01-g6', 'Group 6']]) {
+    await settle(p) // the camera glides back after a dialog closes: project only once it has stopped
     const pt = await v(p, `projectBody(${JSON.stringify(id)})`)
     assert.ok(pt && pt.visible, `${id} is on screen`)
     // the label sits on the roof; scan down the facade for the first point where the canvas itself is under the pointer
