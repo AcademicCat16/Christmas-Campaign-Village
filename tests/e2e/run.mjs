@@ -23,7 +23,7 @@ const BASE = `${ORIGIN}/Christmas-Campaign-Village/`
 const server = spawn(process.execPath, [path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: ROOT, stdio: 'pipe' })
 for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 250)) }
 
-const GL_ARGS = process.platform === 'win32'
+const GL_ARGS = process.platform === 'win32' && !process.env.E2E_SOFTWARE_GL
   ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization']
   : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL || 'chrome', args: GL_ARGS })
@@ -41,8 +41,9 @@ async function t(name, fn) {
     await lastPage?.context().close().catch(() => {})
   }
 }
-async function newPage(opts = {}) {
+async function newPage({ graphics, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts })
+  if (graphics) await ctx.addInitScript((g) => { if (!localStorage.getItem('ccv:demo:prefs')) localStorage.setItem('ccv:demo:prefs', JSON.stringify({ graphics: g })) }, graphics)
   ctx.on('request', (r) => requests.add(new URL(r.url()).origin))
   const p = await ctx.newPage()
   lastPage = p
@@ -60,6 +61,8 @@ async function pass(p, course, name) {
 }
 /** wait for the 3-D village (WebGL) to finish building */
 const ready3d = (p) => p.waitForFunction(() => window.__ccvVillage?.ready === true, null, { timeout: 60000 })
+/** wait until the camera move has finished (frame rates vary a lot: GPU locally, software WebGL in CI) */
+const settle = async (p) => { await p.waitForTimeout(150); await p.waitForFunction(() => window.__ccvVillage?.ready && !window.__ccvVillage.moving(), null, { timeout: 30000 }); await p.waitForTimeout(150) }
 const v = (p, expr) => p.evaluate(`window.__ccvVillage.${expr}`)
 const label = (p, name) => p.locator('.v3d-label', { hasText: name }).first()
 const treeLabel = (p) => p.locator('.v3d-label.tree')
@@ -230,43 +233,43 @@ await t('confirmation layout: six stacked regions, no overlap, no absolute text 
 })
 
 await t('camera: rotate left/right, mouse drag orbit, zoom, pan, reset and fit', async () => {
-  const p = await newPage()
+  const p = await newPage({ graphics: 'low' }) // fixed quality: no mid-test rebuild on slow CI machines
   await p.goto(`${BASE}#/village/tue-02`)
   await pass(p, 'MKTG 1101', 'Holly Winters')
   await ready3d(p); await dismissWelcome(p)
   const az0 = await v(p, 'azimuth()'), d0 = await v(p, 'distance()'), t0 = await v(p, 'stats().target')
-  await p.getByRole('button', { name: 'Rotate right' }).click(); await p.waitForTimeout(1100)
+  await p.getByRole('button', { name: 'Rotate right' }).click(); await settle(p)
   const az1 = await v(p, 'azimuth()')
   const diff = (a, b) => ((a - b + 540) % 360) - 180
   assert.ok(Math.abs(Math.abs(diff(az1, az0)) - 45) < 3, `rotates 45° (${az0} → ${az1})`)
   await shot(p, '10-camera-rotated-45')
-  await p.getByRole('button', { name: 'Rotate right' }).click(); await p.waitForTimeout(1100)
-  await p.getByRole('button', { name: 'Rotate right' }).click(); await p.waitForTimeout(1100)
-  await p.getByRole('button', { name: 'Rotate right' }).click(); await p.waitForTimeout(1100)
+  await p.getByRole('button', { name: 'Rotate right' }).click(); await settle(p)
+  await p.getByRole('button', { name: 'Rotate right' }).click(); await settle(p)
+  await p.getByRole('button', { name: 'Rotate right' }).click(); await settle(p)
   assert.ok(Math.abs(Math.abs(diff(await v(p, 'azimuth()'), az0)) - 180) < 4, 'genuine orbit: can view the village from behind')
   await shot(p, '11-camera-rotated-180')
-  await p.getByRole('button', { name: 'Rotate left' }).click(); await p.waitForTimeout(1100)
+  await p.getByRole('button', { name: 'Rotate left' }).click(); await settle(p)
   assert.ok(Math.abs(Math.abs(diff(await v(p, 'azimuth()'), az0)) - 135) < 4, 'rotate left goes back 45°')
-  await p.getByRole('button', { name: 'Reset camera' }).click(); await p.waitForTimeout(1100)
+  await p.getByRole('button', { name: 'Reset camera' }).click(); await settle(p)
   assert.ok(Math.abs(diff(await v(p, 'azimuth()'), az0)) < 2, 'reset restores the default angle')
   // mouse drag
   const box = await p.locator('.v3d-host canvas').boundingBox()
   await p.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.85)
   await p.mouse.down(); await p.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.85, { steps: 12 }); await p.mouse.up()
-  await p.waitForTimeout(600)
+  await settle(p)
   assert.ok(Math.abs(diff(await v(p, 'azimuth()'), az0)) > 10, 'drag orbits the camera')
   // zoom
-  await p.getByRole('button', { name: 'Reset camera' }).click(); await p.waitForTimeout(1100)
-  await p.getByRole('button', { name: 'Zoom in' }).click(); await p.waitForTimeout(900)
+  await p.getByRole('button', { name: 'Reset camera' }).click(); await settle(p)
+  await p.getByRole('button', { name: 'Zoom in' }).click(); await settle(p)
   assert.ok(await v(p, 'distance()') < d0 * 0.9, 'zoom in moves closer')
-  await p.getByRole('button', { name: 'Zoom out' }).click(); await p.getByRole('button', { name: 'Zoom out' }).click(); await p.waitForTimeout(900)
+  await p.getByRole('button', { name: 'Zoom out' }).click(); await p.getByRole('button', { name: 'Zoom out' }).click(); await settle(p)
   assert.ok(await v(p, 'distance()') > d0 * 0.95, 'zoom out moves away')
   // pan
-  await p.getByRole('button', { name: 'Pan right' }).click(); await p.waitForTimeout(900)
+  await p.getByRole('button', { name: 'Pan right' }).click(); await settle(p)
   const t1 = await v(p, 'stats().target')
   assert.ok(Math.hypot(t1[0] - t0[0], t1[2] - t0[2]) > 1, `pan moves the view (${t0} → ${t1})`)
-  await p.getByRole('button', { name: 'Fit entire village' }).click(); await p.waitForTimeout(1100)
-  await p.getByRole('button', { name: 'Reset camera' }).click(); await p.waitForTimeout(1100)
+  await p.getByRole('button', { name: 'Fit entire village' }).click(); await settle(p)
+  await p.getByRole('button', { name: 'Reset camera' }).click(); await settle(p)
   const t2 = await v(p, 'stats().target')
   assert.ok(Math.hypot(t2[0] - t0[0], t2[2] - t0[2]) < 0.2, 'reset restores the target')
   // the camera never goes below the ground even when dragged steeply upward
@@ -280,11 +283,11 @@ await t('camera: rotate left/right, mouse drag orbit, zoom, pan, reset and fit',
 })
 
 await t('group and tree selection still work after rotating (labels and the 3-D buildings themselves)', async () => {
-  const p = await newPage()
+  const p = await newPage({ graphics: 'low' }) // fixed quality: no mid-test rebuild on slow CI machines
   await p.goto(`${BASE}#/village/tue-01`)
   await pass(p, 'MKTG 1101', 'Ivy Chandler')
   await ready3d(p); await dismissWelcome(p)
-  for (let i = 0; i < 2; i++) { await p.getByRole('button', { name: 'Rotate right' }).click(); await p.waitForTimeout(1100) }
+  for (let i = 0; i < 2; i++) { await p.getByRole('button', { name: 'Rotate right' }).click(); await settle(p) }
   // tree first: ranking waits for evaluations
   await treeLabel(p).click()
   await p.getByText('The tree is waiting for you').waitFor()
@@ -341,14 +344,14 @@ await t('drag-and-drop ranking still places a campaign on a present', async () =
 })
 
 await t('keyboard: tab to a house label, Enter opens it, Escape closes; arrow keys rotate the focused scene', async () => {
-  const p = await newPage()
+  const p = await newPage({ graphics: 'low' }) // fixed quality: no mid-test rebuild on slow CI machines
   await p.goto(`${BASE}#/village/tue-02`)
   await pass(p, 'MKTG 1101', 'Holly Winters')
   await ready3d(p); await dismissWelcome(p)
   const scene = p.locator('.v3d')
   await scene.focus()
   const az0 = await v(p, 'azimuth()')
-  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(1100)
+  await p.keyboard.press('ArrowRight'); await settle(p)
   assert.ok(Math.abs(((await v(p, 'azimuth()')) - az0 + 540) % 360 - 180) > 30, 'arrow key rotates')
   let found = false
   for (let i = 0; i < 25; i++) {

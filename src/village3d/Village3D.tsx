@@ -20,7 +20,7 @@ export interface Village3DProps {
   onFail: (why: string) => void
 }
 
-declare global { interface Window { __ccvVillage?: { azimuth: () => number; distance: () => number; project: (id: string) => unknown; projectBody: (id: string) => unknown; stats: () => unknown; snapshot: () => string; ready: boolean } } }
+declare global { interface Window { __ccvVillage?: { azimuth: () => number; distance: () => number; project: (id: string) => unknown; projectBody: (id: string) => unknown; stats: () => unknown; snapshot: () => string; moving: () => boolean; ready: boolean } } }
 
 export default function Village3D(p: Village3DProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -60,7 +60,7 @@ export default function Village3D(p: Village3DProps) {
     e.reduced = latest.current.reduced
     e.lost = () => latest.current.onFail('webgl_context_lost')
     eng.current = e
-    window.__ccvVillage = { azimuth: () => e.azimuthDeg, distance: () => e.distance, project: (id) => e.project(id), projectBody: (id) => e.projectBody(id), stats: () => e.stats(), snapshot: () => e.snapshot(), ready: true }
+    window.__ccvVillage = { azimuth: () => e.azimuthDeg, distance: () => e.distance, project: (id) => e.project(id), projectBody: (id) => e.projectBody(id), stats: () => e.stats(), snapshot: () => e.snapshot(), moving: () => e.moving, ready: true }
     setReady(true)
     return () => { e.dispose(); eng.current = null; window.__ccvVillage = undefined; setReady(false) }
   }, [groupKey, p.quality])

@@ -393,6 +393,8 @@ export class VillageEngine {
     if (r > 22) { t.x *= 22 / r; t.z *= 22 / r }
     t.y = Math.min(9, Math.max(0, t.y))
   }
+  /** true while a camera move (rotate, zoom, pan, reset, fit, welcome) is still animating */
+  get moving() { return this.tween !== null }
   get azimuthDeg() { return Math.round(THREE.MathUtils.radToDeg(this.controls.getAzimuthalAngle())) }
   get distance() { return this.camera.position.distanceTo(this.controls.target) }
   private computeFit() {
