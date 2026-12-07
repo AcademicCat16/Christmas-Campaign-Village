@@ -4,7 +4,7 @@ import { FestiveSlider } from './FestiveSlider.tsx'
 import { CATEGORIES, answeredCount, isComplete } from '../lib/questions.ts'
 import type { VillageGroup, SubmitResult } from '../lib/types.ts'
 import { errorText } from '../lib/types.ts'
-import { getDraft, saveDraft, clearDraft, getSubmitted, saveSubmitted } from '../lib/identity.ts'
+import { useVillageEnv } from '../lib/env.ts'
 import { MiniHouse } from './MiniHouse.tsx'
 import { IS_DEMO } from '../config.ts'
 
@@ -16,8 +16,9 @@ interface Props {
 }
 
 export function EvaluationModal(p: Props) {
+  const { store: { getDraft, saveDraft, clearDraft, getSubmitted, saveSubmitted }, preview } = useVillageEnv()
   const { group, sessionId, studentId } = p
-  const initial = useMemo(() => getDraft(sessionId, studentId, group.id) ?? { ratings: getSubmitted(sessionId, studentId, group.id) ?? Array(10).fill(0), startedAt: Date.now() }, [sessionId, studentId, group.id])
+  const initial = useMemo(() => getDraft(sessionId, studentId, group.id) ?? { ratings: getSubmitted(sessionId, studentId, group.id) ?? Array(10).fill(0), startedAt: Date.now() }, [sessionId, studentId, group.id, getDraft, getSubmitted])
   const [ratings, setRatings] = useState<number[]>(initial.ratings)
   const [page, setPage] = useState(0) // 0..4 categories, 5 = review
   const [busy, setBusy] = useState(false)
@@ -25,7 +26,7 @@ export function EvaluationModal(p: Props) {
   const [done, setDone] = useState(false)
   const started = useRef(initial.startedAt)
   const [revising, setRevising] = useState(!p.alreadyDone)
-  useEffect(() => { if (p.mode === 'evaluate' && revising) saveDraft(sessionId, studentId, group.id, { ratings, startedAt: started.current }) }, [ratings, sessionId, studentId, group.id, p.mode, revising])
+  useEffect(() => { if (p.mode === 'evaluate' && revising) saveDraft(sessionId, studentId, group.id, { ratings, startedAt: started.current }) }, [ratings, sessionId, studentId, group.id, p.mode, revising, saveDraft])
 
   const header = (
     <div className="eval-head">
@@ -75,7 +76,9 @@ export function EvaluationModal(p: Props) {
         </div>
         <p className="eval-desc">{group.description}</p>
         <p className="notice green" role="status">
-          {IS_DEMO
+          {preview
+            ? <>Instructor preview: your evaluation of <strong>Group {group.number}</strong> was simulated in this browser tab only. No real academic records were created.</>
+            : IS_DEMO
             ? <>Demo only: your evaluation of <strong>Group {group.number}</strong> was recorded in this browser. Nothing was sent to a server.</>
             : <>Your evaluation of <strong>Group {group.number}</strong> was saved on the server.</>} A wreath now hangs on their door.
         </p>

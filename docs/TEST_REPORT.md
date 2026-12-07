@@ -90,3 +90,11 @@ Not tested: Safari, Firefox, screen readers.
 Not done, by design: no write tests against production (no test identities were approved), no production load
 test, no real-device testing. Mobile, low graphics, reduced motion, software GL, WebGL fallback and list view are
 covered by the browser suite in **simulated** Chrome environments, not on real hardware.
+
+## Mission 04 additions (Dec 7, 2026)
+
+| Suite | Result |
+|---|---|
+| Unit | **30 / 30** (new: preview backend rules for guest and presenter, self-evaluation / self-ranking, ten 1–100 integers, ballots feed the real ranking code, storage isolation and reset, no network use) |
+| Database | **31 / 31** locally (new: instructor reads all four closed sessions; anonymous, non-instructor and anonymous-auth callers get nothing; previewing changes no session, attendance, evaluation, ballot, award or reveal time; closed sessions still refuse students and the instructor account) |
+| Browser | see FINAL_REPORT / MISSION_04_REPORT for the run (new: preview refused without sign-in and with storage tampering; presenter walk-through of a locked village with self-restrictions, ranking, reset and exit; guest walk-through; no contamination of a real student session; Winners Reveal rehearsal publishes nothing) |

@@ -66,3 +66,15 @@ override with a reason; sessions left open close at midnight; ballot writes coun
 
 These checks reduce risk; they do not guarantee security. The honor-system identity and the public name list
 during open sessions remain as described above. Public sign-up: see KNOWN_LIMITATIONS.md item 1.
+
+## Mission 04 — instructor preview (Dec 7, 2026)
+
+| Threat | Control | Verified by |
+|---|---|---|
+| Student opens `#/preview/...` directly | page asks the server (`instr_whoami` → `is_instructor()`); denied page, no village | e2e "preview: refused without instructor sign-in" |
+| Student edits localStorage / sessionStorage / flags | preview data comes only from RLS-protected tables; storage grants nothing | e2e (storage tampering), db test "anonymous visitors and signed-in non-instructors cannot read preview data" |
+| Preview used to submit into a closed session | preview backend has no network writes; the server still refuses closed sessions for every caller, including the instructor account | unit "never uses the network"; db test "previewing changes nothing…" |
+| Preview answers leaking into a real student session | separate namespace (`ccv:preview:`) in separate, tab-scoped storage (sessionStorage); student keys untouched; reset removes only preview keys | unit "isolation…"; e2e checks |
+| Rehearsal winners published | rehearsal builds a local, fictional result; never calls approve / reveal functions | e2e "Winners Reveal rehearsal publishes nothing" |
+
+No database migration was needed. Public sign-up: confirmed **disabled** in the authoritative auth configuration.

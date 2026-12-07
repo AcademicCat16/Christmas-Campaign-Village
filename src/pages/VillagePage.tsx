@@ -1,8 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
-import { backend } from '../backend/index.ts'
+import { useVillageEnv } from '../lib/env.ts'
 import type { EntryResult, Village, VillageGroup } from '../lib/types.ts'
 import { errorText } from '../lib/types.ts'
-import { getIdentity, setIdentity, clearIdentity, editToken, getPrefs, savePrefs, type Identity, type Prefs } from '../lib/identity.ts'
+import { getPrefs, savePrefs, type Identity, type Prefs } from '../lib/identity.ts'
 import { formatDateET } from '../lib/time.ts'
 import { VillageScene } from '../village/VillageScene.tsx'
 import { autoQuality, webglAvailable } from '../village3d/support.ts'
@@ -14,11 +14,14 @@ import { EvaluationModal } from '../components/EvaluationModal.tsx'
 import { RankingModal } from '../components/RankingModal.tsx'
 import { MiniHouse } from '../components/MiniHouse.tsx'
 import { go } from '../App.tsx'
+import { PreviewPass } from '../components/PreviewPass.tsx'
 
 type Entry = Extract<EntryResult, { ok: true }>
 type ModalState = { kind: 'eval'; group: VillageGroup } | { kind: 'rank' } | { kind: 'rankLocked' } | null
 
 export function VillagePage({ sessionId }: { sessionId: string }) {
+  const { backend, store: { getIdentity, setIdentity, clearIdentity, editToken }, preview } = useVillageEnv()
+  const home = preview ? preview.exitHref : '#/'
   const [village, setVillage] = useState<Village | null>(null)
   const [ident, setIdent] = useState<Identity | null>(() => getIdentity(sessionId))
   const [entry, setEntry] = useState<Entry | null>(null)
@@ -36,7 +39,7 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
   useEffect(() => { const on = () => setHidden(document.hidden); document.addEventListener('visibilitychange', on); return () => document.removeEventListener('visibilitychange', on) }, [])
   useEffect(() => {
     backend().then((b) => b.getVillage(sessionId)).then(setVillage).catch(() => setError('This festival could not be found.'))
-  }, [sessionId])
+  }, [sessionId, backend])
 
   const refreshEntry = useCallback(async (id: Identity) => {
     const b = await backend()
@@ -48,7 +51,7 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
     setError(''); setEntry(r)
     setVillage((v) => (v ? { ...v, session: { ...v.session, status: r.status } } : v))
     return r
-  }, [sessionId])
+  }, [sessionId, backend, clearIdentity])
   useEffect(() => { if (ident) void refreshEntry(ident) }, [ident, refreshEntry])
   // keep status fresh (instructor may pause/close)
   useEffect(() => {
@@ -57,7 +60,7 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
     return () => clearInterval(t)
   }, [ident, modal, refreshEntry])
 
-  if (error && !village) return <div className="page-msg"><p className="error">{error}</p><a className="btn" href="#/">Back to the entrances</a></div>
+  if (error && !village) return <div className="page-msg"><p className="error">{error}</p><a className="btn" href={home}>{preview ? 'Back to the Instructor Control Center' : 'Back to the entrances'}</a></div>
   if (!village) return <div className="page-msg"><p className="loading">Building the village…</p></div>
 
   const status = entry?.status ?? village.session.status
@@ -103,10 +106,10 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
   return (
     <div className="village-page">
       <header className="village-bar">
-        <a href="#/" className="btn ghost small" onClick={(e) => { e.preventDefault(); go('#/') }}>← Entrances</a>
+        <a href={home} className="btn ghost small" onClick={(e) => { e.preventDefault(); go(home) }}>{preview ? '← Control Center' : '← Entrances'}</a>
         <div className="vb-title">
           <h1>{village.session.label}</h1>
-          <p>{formatDateET(village.session.day)} · <span className={`status-badge ${status}`}>{status === 'open' ? 'Open' : status === 'paused' ? 'Paused' : status === 'upcoming' ? 'Upcoming' : 'Closed'}</span></p>
+          <p>{formatDateET(village.session.day)} · <span className={`status-badge ${preview ? 'preview' : status}`}>{preview ? 'Preview (real session unchanged)' : status === 'open' ? 'Open' : status === 'paused' ? 'Paused' : status === 'upcoming' ? 'Upcoming' : 'Closed'}</span></p>
         </div>
         {ident && <div className="vb-ident">
           <span className="pass-chip" title="Your Festival Pass">🎟 {ident.first} {ident.last} · {ident.course}{entry?.isGuest ? ' · Guest' : ''}</span>
@@ -129,7 +132,7 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
       {error && <p className="error banner" role="alert">{error}</p>}
       {guestNote && entry?.isGuest && (
         <div className="notice gold guest-note" role="status">
-          <strong>Welcome, guest visitor!</strong> Your participation will be recorded for your instructor (possible extra credit).
+          <strong>Welcome, guest visitor!</strong> {preview ? 'In the real village, guest participation is recorded for the instructor. This preview records nothing.' : 'Your participation will be recorded for your instructor (possible extra credit).'}
           <button type="button" className="btn small" onClick={() => setGuestNote(false)}>OK</button>
         </div>
       )}
@@ -173,7 +176,9 @@ export function VillagePage({ sessionId }: { sessionId: string }) {
         </div>
       )}
 
-      {!ident && <FestivalPass sessionLabel={village.session.label} onDone={onPass} onCancel={() => go('#/')} />}
+      {!ident && (preview
+        ? <PreviewPass village={village} onDone={onPass} onCancel={() => go(home)} />
+        : <FestivalPass sessionLabel={village.session.label} onDone={onPass} onCancel={() => go('#/')} />)}
       {ident && modal?.kind === 'eval' && (
         <EvaluationModal key={modal.group.id} group={modal.group} sessionId={sessionId} studentId={ident.studentId} reduced={prefs.reducedMotion}
           mode={modal.group.id === entry?.ownGroupId ? 'own' : eligible.has(modal.group.id) ? 'evaluate' : 'view'}

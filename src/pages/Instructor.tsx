@@ -147,6 +147,7 @@ Use an EXCEPTIONAL OVERRIDE? It applies to that one day only and is recorded in 
                 <button type="button" className="btn small primary" onClick={() => set(s.id, 'open', s.rawStatus === 'closed' && d.evaluations.some((e) => e.sessionId === s.id) ? 'Reopen' : 'Open')}>{d.evaluations.some((e) => e.sessionId === s.id) && s.rawStatus === 'closed' ? 'Reopen' : 'Open'}</button>
                 <button type="button" className="btn small" onClick={() => set(s.id, 'paused', 'Pause')}>Pause</button>
                 <button type="button" className="btn small" onClick={() => set(s.id, 'closed', 'Close')}>Close</button>
+                <a className="btn small preview-btn" href={`#/preview/village/${s.id}`} aria-label={`Preview Village: ${s.label} (does not open the session)`}><span aria-hidden="true">👁 </span>Preview Village</a>
                 <details><summary>Schedule…</summary>
                   <label>Date<input type="date" value={sc.date} onChange={(e) => setSched({ ...sched, [s.id]: { ...sc, date: e.target.value } })} /></label>
                   <label>Opens (ET)<input type="time" value={sc.open} onChange={(e) => setSched({ ...sched, [s.id]: { ...sc, open: e.target.value } })} /></label>
@@ -303,6 +304,7 @@ function Awards({ d, act }: { d: InstructorData; act: Act }) {
           <label>Time (ET)<input type="time" value={rev.time} onChange={(e) => setRev({ ...rev, time: e.target.value })} /></label>
           <button type="button" className="btn small" onClick={() => { const iso = easternToUtc(rev.date, rev.time); if (confirm(`Set the reveal to ${formatET(iso)}?`)) void act(async () => (await backend()).setRevealAt(iso), 'Reveal time saved.') }}>Save reveal time</button>
           {latest && <button type="button" className="btn small" onClick={() => { if (confirm('Revoke the approved snapshot? Nothing will be revealed until you approve again.')) void act(async () => (await backend()).revokeAwards(), 'Approval revoked.') }}>Revoke approval</button>}
+          <a className="btn small preview-btn" href="#/preview/awards"><span aria-hidden="true">👁 </span>Preview Winners Reveal (fictional rehearsal)</a>
           {latest && <button type="button" className="btn small" onClick={() => setPreview(!preview)}>{preview ? 'Hide' : 'Privately preview'} ceremony</button>}
         </div>}
       </div>

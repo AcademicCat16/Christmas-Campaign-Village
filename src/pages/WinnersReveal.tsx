@@ -67,31 +67,33 @@ export function AwardsCeremony({ awards, preview = false }: { awards: PublicAwar
   )
 }
 
-export function WinnersReveal() {
-  const [st, setSt] = useState<RevealState | null>(null)
+/** `rehearsal`: instructor preview only — a fixed, locally built state; the server is never asked or changed. */
+export function WinnersReveal({ rehearsal }: { rehearsal?: RevealState } = {}) {
+  const [st, setSt] = useState<RevealState | null>(rehearsal ?? null)
   const [skew, setSkew] = useState(0)
   const [now, setNow] = useState(Date.now())
   const [err, setErr] = useState('')
   const reduced = getPrefs().reducedMotion
   useEffect(() => {
+    if (rehearsal) { const tick = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(tick) }
     let alive = true
     const load = () => backend().then((b) => b.getReveal()).then((r) => { if (!alive) return; setSt(r); setSkew(Date.parse(r.serverNow) - Date.now()) }).catch(() => alive && setErr('Could not reach the North Pole. Please refresh.'))
     load()
     const poll = setInterval(load, 60000)
     const tick = setInterval(() => setNow(Date.now()), 1000)
     return () => { alive = false; clearInterval(poll); clearInterval(tick) }
-  }, [])
+  }, [rehearsal])
   // when the decorative countdown hits zero, ask the server again (the server decides)
   const remaining = st ? Date.parse(st.revealAt) - (now + skew) : 0
   useEffect(() => {
-    if (st?.state === 'countdown' && remaining <= 0) { const t = setTimeout(() => backend().then((b) => b.getReveal()).then(setSt), 1500); return () => clearTimeout(t) }
-  }, [st, remaining])
+    if (!rehearsal && st?.state === 'countdown' && remaining <= 0) { const t = setTimeout(() => backend().then((b) => b.getReveal()).then(setSt), 1500); return () => clearTimeout(t) }
+  }, [st, remaining, rehearsal])
   const c = countdownParts(remaining)
   return (
     <div className="reveal-page">
       <Snow running={!reduced} density={80} />
       <header className="reveal-head">
-        <a href="#/" className="btn ghost small">← Village entrances</a>
+        {!rehearsal && <a href="#/" className="btn ghost small">← Village entrances</a>}
         <p className="kicker">Audience Choice Voting · Award Reveal</p>
         <h1 className="title">Winners Reveal</h1>
         <p className="subtitle">{st?.state === 'released' ? 'Discover the Winners' : <>Discover the Winners on <time dateTime={st?.revealAt}>{st ? formatET(st.revealAt) : 'Friday, December 11 · 6:00 PM ET'}</time></>}</p>

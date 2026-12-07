@@ -194,6 +194,10 @@ export class DemoBackend implements Backend {
   async signIn() { this.db.instructor = true; this.save(); return { ok: true } }
   async signOut() { this.db.instructor = false; this.save() }
   async isInstructor() { return this.db.instructor }
+  async loadPreviewVillage(sessionId: string) {
+    if (!this.db.instructor) throw new Error('not_instructor')
+    return this.getVillage(sessionId)
+  }
   async loadInstructorData(): Promise<InstructorData> {
     return this.delay({
       sessions: DEMO_SESSIONS.map((s) => ({ id: s.id, courseCode: s.courseCode, day: s.day, label: s.label, rawStatus: this.db.sessions[s.id].rawStatus,

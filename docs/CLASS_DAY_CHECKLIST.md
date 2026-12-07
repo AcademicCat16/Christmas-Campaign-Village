@@ -9,6 +9,8 @@ the dashboard during class or press anything per group.
 
 - [ ] Sign in at `#/instructor` with your Fairfield e-mail and password. You should see **Live data** and four
       sessions, all **upcoming** (closed).
+- [ ] Optional rehearsal: **A · Sessions → 👁 Preview Village** for any session (nothing is opened or recorded);
+      **F · Awards → 👁 Preview Winners Reveal** for the ceremony with fictional winners.
 - [ ] Optional, saves a step on the day: in **A · Sessions → Schedule…**, set each Tuesday session's class window
       (date Dec 8, opening and closing times). The server opens and closes it by itself. Times must fall on Dec 8.
 - [ ] Share the site link (or a QR code to it) in Blackboard or on your first slide. Students need no account.

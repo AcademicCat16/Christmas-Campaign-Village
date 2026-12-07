@@ -56,6 +56,8 @@ export interface Backend {
   signIn(email: string, password: string): Promise<{ ok: boolean; error?: string }>
   signOut(): Promise<void>
   isInstructor(): Promise<boolean>
+  /** Instructor preview: the real village content of ANY session, read with instructor authorization (live: RLS). */
+  loadPreviewVillage(sessionId: string): Promise<Village>
   loadInstructorData(): Promise<InstructorData>
   /** Live mode: the server refuses open/pause/schedule outside the presentation date unless override (with a reason) is given. */
   setSessionStatus(id: string, status: RawStatus, opensAt?: string | null, closesAt?: string | null, override?: { reason: string }): Promise<void>

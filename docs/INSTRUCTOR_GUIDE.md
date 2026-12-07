@@ -22,6 +22,22 @@ another instructor later, repeat these steps:
    ```
 3. Sign in at `#/instructor`. The header shows the server time; if you are not listed, the dashboard refuses access.
 
+## Preview (rehearse without opening anything)
+
+- **A · Sessions → 👁 Preview Village** (one per session, next to Open / Pause / Close). Opens the real village —
+  actual groups, clients, descriptions and buildings — even while the session is closed or locked. It does **not**
+  change the session.
+- Choose a synthetic identity: **Guest visitor** (evaluates every group) or **Presenter, Group N** (own house is
+  view-only, own group is left off the ballot). No real student is selected.
+- Everything works as for students: 3-D village, camera, evaluation sliders, unanswered-question check, wreaths,
+  the tree ranking (drag-and-drop, tap, Rank menus) and the confirmations — which say that no real academic records
+  were created. Answers live only in that browser tab (sessionStorage) and never reach the server.
+- The gold **INSTRUCTOR PREVIEW** banner stays on top with **Reset Preview Progress** and **Exit Preview**.
+- **F · Awards → 👁 Preview Winners Reveal**: rehearse the sealed presents, the "being finalized" message and the
+  unwrapping ceremony with clearly **fictional** winners. Nothing is approved or published; the real reveal time is
+  unchanged.
+- Preview needs your instructor sign-in; the server checks it and only then returns the village content.
+
 ## Before a session
 
 - **A · Sessions** — every real session starts **closed**. The server allows **Open**, **Pause** and **Schedule** only on

@@ -2,10 +2,11 @@
 
 ## Open items (Mission 03, Dec 7 2026)
 
-1. **Public sign-up** was still reported as enabled by the server after the instructor's change (checked twice, Dec 7).
-   Please re-check the toggle and press **Save**. Even while enabled, a new account cannot read data or use
-   instructor functions (it has no `instructors` row); this was tested.
-2. **Live instructor sign-in** must be confirmed by the instructor personally (Claude never sees the password).
+1. **Public sign-up — resolved (Mission 04).** The project's authoritative auth configuration (Management API, read
+   with `supabase config pull --dry-run`) has `enable_signup = false`. The public `/auth/v1/settings` field
+   `disable_signup` kept reporting `false`; it is not the dashboard setting. A self-registered account would have
+   no access anyway (no `instructors` row; tested).
+2. **Live instructor sign-in** was confirmed by the instructor personally (Mission 04 brief).
 3. **Session times** are not in the schedule file: open/close by hand, or schedule ahead on the dashboard.
 4. **Cosetta Pizzeria (2241-02 Group 8):** description is "Pizzeria" by instructor override; the submission on file
    describes another business.
@@ -13,6 +14,14 @@
 6. **Email magic links** remain technically available in Supabase's email provider (they cannot be switched off
    separately from email+password). The app never offers or uses them.
 7. **Real-device testing** (Chromebooks, phones, Safari) was not done by Claude; see TEST_REPORT.md.
+
+## Instructor preview (Mission 04)
+
+- Preview answers are simulated in the browser tab; they are not included in dashboards or exports.
+- Client names and descriptions of every session were already returned by the public `get_session_village`
+  function (no student data); preview itself reads them through instructor-only RLS reads.
+- Preview in the live site could not be clicked through by Claude (it requires the instructor's password); it was
+  tested end-to-end on the demo build and its live data reads were tested in the database suite.
 
 ## Design limits
 

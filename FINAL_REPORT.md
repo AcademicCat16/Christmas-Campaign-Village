@@ -7,8 +7,10 @@
   instructor approval).
 - **Database:** schema + Mission 03 hardening applied; roster imported and reconciled (86 · 14 groups · 58 memberships ·
   4 sessions); no responses, ballots, attendance or awards yet.
-- **Instructor:** the Fairfield instructor account is linked; please sign in once to confirm, and re-check that public sign-up is off.
+- **Instructor:** the Fairfield instructor account is linked; sign-in confirmed by the instructor; public sign-up is disabled.
 - **Before class:** follow [docs/CLASS_DAY_CHECKLIST.md](docs/CLASS_DAY_CHECKLIST.md).
+- **Mission 04:** instructor-only Preview Village (all four sessions) and Winners Reveal rehearsal — see
+  [docs/MISSION_04_REPORT.md](docs/MISSION_04_REPORT.md). Public sign-up confirmed disabled.
 - Details: [docs/MISSION_03_REPORT.md](docs/MISSION_03_REPORT.md). Rollback tags: `mission-02-rollback`, `mission-01-rollback`.
 
 The Mission 01 handoff below is kept for reference; where it says "demo only" or "not applied", Mission 03 supersedes it.

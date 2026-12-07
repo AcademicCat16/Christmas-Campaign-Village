@@ -3,7 +3,7 @@ import { Modal, Celebration } from './Modal.tsx'
 import { MiniHouse } from './MiniHouse.tsx'
 import type { VillageGroup, SubmitResult } from '../lib/types.ts'
 import { errorText } from '../lib/types.ts'
-import { getSubmittedRanking, saveSubmittedRanking } from '../lib/identity.ts'
+import { useVillageEnv } from '../lib/env.ts'
 import { IS_DEMO } from '../config.ts'
 import { WrappedPresent, PAPERS } from './Presents.tsx'
 
@@ -26,6 +26,7 @@ export function RankingModal({ groups, sessionId, studentId, reduced, canSubmit,
   submit: (order: string[]) => Promise<SubmitResult>; onClose: () => void; onSubmitted: () => void
 }) {
   const m = groups.length
+  const { store: { getSubmittedRanking, saveSubmittedRanking }, preview } = useVillageEnv()
   const prev = getSubmittedRanking(sessionId, studentId)
   const [slots, setSlots] = useState<(string | null)[]>(() => prev && prev.length === m && prev.every((g) => groups.some((x) => x.id === g)) ? prev : Array(m).fill(null))
   const [picked, setPicked] = useState<string | null>(null)
@@ -69,7 +70,7 @@ export function RankingModal({ groups, sessionId, studentId, reduced, canSubmit,
     <Modal title="Ranking submitted" onClose={onClose} className="rank">
       <Celebration reduced={reduced} />
       <h2 className="done-title">Thank you for choosing your favorites!</h2>
-      <p className="notice green" role="status">{IS_DEMO ? 'Your demo ranking was recorded in this browser only — nothing was sent to a server.' : 'Your ranking was saved on the server.'} Results stay secret until the Winners Reveal on <strong>Friday, December 11 at 6:00 PM ET</strong>.</p>
+      <p className="notice green" role="status">{preview ? 'Instructor preview: this ranking was simulated in this browser tab only. No real academic records were created.' : IS_DEMO ? 'Your demo ranking was recorded in this browser only — nothing was sent to a server.' : 'Your ranking was saved on the server.'} Results stay secret until the Winners Reveal on <strong>Friday, December 11 at 6:00 PM ET</strong>.</p>
       <button type="button" className="btn primary" onClick={onClose} data-autofocus>Back to the village</button>
     </Modal>
   )

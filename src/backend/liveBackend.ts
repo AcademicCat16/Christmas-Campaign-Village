@@ -75,6 +75,29 @@ export class LiveBackend implements Backend {
     if (!data.session) return false
     try { return !!(await this.rpc<Row>('instr_whoami')).instructor } catch { return false }
   }
+  /**
+   * Instructor preview: read the session, its groups and clients from the RLS-protected tables. The database returns
+   * rows only to a signed-in account listed in `instructors` (is_instructor()); anyone else gets an error or nothing.
+   */
+  async loadPreviewVillage(sessionId: string): Promise<Village> {
+    if (!(await this.isInstructor())) throw new Error('not_instructor')
+    const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => { const { data, error } = await q; if (error) throw new Error(error.message); return (data ?? []) as Row[] }
+    const [sess] = await one(this.sb.from('sessions').select('id,course_code,day,label').eq('id', sessionId))
+    if (!sess) throw new Error('not_instructor')
+    const sgs = await one(this.sb.from('session_groups').select('group_id,presentation_order').eq('session_id', sessionId))
+    const ids = sgs.map((r) => s(r.group_id))
+    const [groups, clients] = await Promise.all([one(this.sb.from('groups').select('id,course_code,group_number').in('id', ids)),
+      one(this.sb.from('clients').select('group_id,name,category,description,building_style,logo_path').in('group_id', ids))])
+    if (groups.length !== ids.length) throw new Error('not_instructor')
+    return {
+      session: { id: s(sess.id), courseCode: s(sess.course_code), day: s(sess.day), label: s(sess.label), status: 'closed', blocked: false },
+      groups: sgs.map((sg) => {
+        const g = groups.find((x) => x.id === sg.group_id)!, c = clients.find((x) => x.group_id === sg.group_id)
+        return { id: s(g.id), courseCode: s(g.course_code), number: Number(g.group_number), order: Number(sg.presentation_order), client: s(c?.name),
+          category: s(c?.category), description: s(c?.description), style: s(c?.building_style) || 'cafe', logo: sn(c?.logo_path) }
+      }).sort((a, b) => a.order - b.order),
+    }
+  }
   private async all(table: string, cols = '*'): Promise<Row[]> {
     const out: Row[] = []
     for (let from = 0; ; from += 1000) {
