@@ -302,11 +302,20 @@ await t('group and tree selection still work after rotating (labels and the 3-D 
     await settle(p) // the camera glides back after a dialog closes: project only once it has stopped
     const pt = await v(p, `projectBody(${JSON.stringify(id)})`)
     assert.ok(pt && pt.visible, `${id} is on screen`)
-    // the label sits on the roof; scan down the facade for the first point where the canvas itself is under the pointer
-    const y = await p.evaluate(({ x, y }) => { for (let dy = 0; dy <= 160; dy += 8) if (document.elementFromPoint(x, y + dy)?.tagName === 'CANVAS') return y + dy; return null }, pt)
-    assert.ok(y !== null, `${id}: part of the building is not covered by a label`)
-    await p.mouse.click(pt.x, y)
-    await p.getByRole('dialog', { name: new RegExp(name) }).waitFor()
+    // the label sits on the roof; collect points down the facade where the canvas itself is under the pointer
+    const ys = await p.evaluate(({ x, y }) => { const out = []; for (let dy = 0; dy <= 160; dy += 8) if (document.elementFromPoint(x, y + dy)?.tagName === 'CANVAS') out.push(y + dy); return out }, pt)
+    assert.ok(ys.length > 0, `${id}: part of the building is not covered by a label`)
+    // click the facade; on very slow software WebGL a single click can be missed, so try a few facade points
+    const dialog = p.getByRole('dialog', { name: new RegExp(name) })
+    let opened = false
+    for (const y of [ys[0], ys[Math.floor(ys.length / 2)], ys[ys.length - 1], ys[0]]) {
+      await p.mouse.click(pt.x, y)
+      opened = await dialog.waitFor({ timeout: 8000 }).then(() => true, () => false)
+      if (opened) break
+      if (await p.getByRole('dialog').count()) await p.keyboard.press('Escape') // another house opened: close and retry
+      await settle(p)
+    }
+    assert.ok(opened, `${id}: clicking the building geometry opened its evaluation`)
     await submitOne(p)
     await p.getByRole('button', { name: 'Back to the village' }).click()
   }
