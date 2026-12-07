@@ -115,8 +115,8 @@ export class LiveBackend implements Backend {
       serverNow: s(who.server_now),
     }
   }
-  async setSessionStatus(id: string, status: RawStatus, opensAt: string | null = null, closesAt: string | null = null) {
-    await this.rpc('instr_set_session_status', { p_session: id, p_status: status, p_opens: opensAt, p_closes: closesAt })
+  async setSessionStatus(id: string, status: RawStatus, opensAt: string | null = null, closesAt: string | null = null, override?: { reason: string }) {
+    await this.rpc('instr_set_session_status', { p_session: id, p_status: status, p_opens: opensAt, p_closes: closesAt, p_override: !!override, p_reason: override?.reason ?? null })
   }
   async setSessionBlock(id: string, reason: string) { await this.rpc('instr_set_session_block', { p_session: id, p_reason: reason }) }
   async grantRankingException(sessionId: string, studentId: string, reason: string) {

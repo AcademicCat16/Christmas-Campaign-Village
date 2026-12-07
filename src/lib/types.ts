@@ -57,7 +57,8 @@ export interface Backend {
   signOut(): Promise<void>
   isInstructor(): Promise<boolean>
   loadInstructorData(): Promise<InstructorData>
-  setSessionStatus(id: string, status: RawStatus, opensAt?: string | null, closesAt?: string | null): Promise<void>
+  /** Live mode: the server refuses open/pause/schedule outside the presentation date unless override (with a reason) is given. */
+  setSessionStatus(id: string, status: RawStatus, opensAt?: string | null, closesAt?: string | null, override?: { reason: string }): Promise<void>
   setSessionBlock(id: string, reason: string): Promise<void>
   grantRankingException(sessionId: string, studentId: string, reason: string): Promise<void>
   setRevealAt(iso: string): Promise<void>

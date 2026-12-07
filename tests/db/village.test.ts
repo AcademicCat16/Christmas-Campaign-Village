@@ -87,9 +87,9 @@ test('closed, paused, upcoming, wrong-session and unknown inputs are rejected', 
 })
 
 test('scheduled sessions open and close by server time', async () => {
-  await c.query(`update sessions set status='scheduled', opens_at=now()-interval '1 minute', closes_at=now()+interval '1 hour' where id='tue-01'`)
+  await c.query(`update sessions set status='scheduled', opens_at=_clock()-interval '1 minute', closes_at=_clock()+interval '1 hour' where id='tue-01'`)
   assert.equal((await evalSubmit('tue-01', F01.id, '2241-01-g4')).ok, true)
-  await c.query(`update sessions set opens_at=now()+interval '1 hour', closes_at=now()+interval '2 hour' where id='tue-01'`)
+  await c.query(`update sessions set opens_at=_clock()+interval '1 hour', closes_at=_clock()+interval '2 hour' where id='tue-01'`)
   assert.equal((await evalSubmit('tue-01', F01.id, '2241-01-g3')).error, 'session_upcoming')
 })
 
@@ -152,36 +152,36 @@ test('name list exposes only id/first/last for one class, and only while a sessi
 })
 
 test('instructor session controls are audited', async () => {
-  await runAs(c, 'authenticated', instructorClaims(), `select instr_set_session_status('fri-02','open')`)
-  assert.equal((await c.query<{ status: string }>(`select status from sessions where id='fri-02'`)).rows[0].status, 'open')
+  await runAs(c, 'authenticated', instructorClaims(), `select instr_set_session_status('tue-02','open')`)
+  assert.equal((await c.query<{ status: string }>(`select status from sessions where id='tue-02'`)).rows[0].status, 'open')
   assert.equal(await count(`select count(*) n from audit_events where kind='session_status'`), 1)
   const pub = await anon<{ id: string; status: string }>(c, `select id, status from get_public_sessions()`)
-  assert.equal(pub.find((p) => p.id === 'fri-02')?.status, 'open')
+  assert.equal(pub.find((p) => p.id === 'tue-02')?.status, 'open')
 })
 
 test('awards: never disclosed before reveal time, never without approval, revocable only before release', async () => {
   const reveal = async () => (await anon<{ r: J }>(c, `select get_award_reveal() r`))[0].r
   const payload = JSON.stringify({ sessions: [{ id: 'tue-01', awards: [{ award: 'peoples_choice', group: 4, client: 'Secret Winner' }] }] })
   // future reveal + approval → countdown, no winners
-  await c.query(`update settings set reveal_at = now() + interval '1 day'`)
+  await c.query(`update settings set reveal_at = _clock() + interval '1 day'`)
   await runAs(c, 'authenticated', instructorClaims(), `select instr_approve_awards($1::jsonb, '{}'::jsonb, 'ok')`, [payload])
   let r = await reveal()
   assert.equal(r.state, 'countdown'); assert.equal(JSON.stringify(r).includes('Secret Winner'), false)
   assert.match(await errorOf(anon(c, `select * from award_snapshots`)), /permission denied/)
   // revoke before release, then time passes without approval → preparing
   await runAs(c, 'authenticated', instructorClaims(), `select instr_revoke_awards()`)
-  await c.query(`update settings set reveal_at = now() - interval '1 minute'`)
+  await c.query(`update settings set reveal_at = _clock() - interval '1 minute'`)
   r = await reveal()
   assert.equal(r.state, 'preparing'); assert.equal(JSON.stringify(r).includes('Secret Winner'), false)
   // approve after reveal time → released
-  await c.query(`update settings set reveal_at = now() + interval '1 day'`)
+  await c.query(`update settings set reveal_at = _clock() + interval '1 day'`)
   await runAs(c, 'authenticated', instructorClaims(), `select instr_approve_awards($1::jsonb, '{}'::jsonb, 'ok')`, [payload])
-  await c.query(`update settings set reveal_at = now() - interval '1 minute'`)
+  await c.query(`update settings set reveal_at = _clock() - interval '1 minute'`)
   r = await reveal()
   assert.equal(r.state, 'released'); assert.equal(JSON.stringify(r).includes('Secret Winner'), true)
   // once released: cannot revoke, re-approve or move the reveal time
   assert.match(await errorOf(runAs(c, 'authenticated', instructorClaims(), `select instr_revoke_awards()`)), /already_released/)
-  assert.match(await errorOf(runAs(c, 'authenticated', instructorClaims(), `select instr_set_reveal_at(now() + interval '1 day')`)), /already_released/)
+  assert.match(await errorOf(runAs(c, 'authenticated', instructorClaims(), `select instr_set_reveal_at('2026-12-20T23:00:00Z')`)), /already_released/)
   const sessions = await anon<{ results_available: boolean }>(c, `select results_available from get_public_sessions()`)
   assert.equal(sessions[0].results_available, true)
   // non-instructors can never approve

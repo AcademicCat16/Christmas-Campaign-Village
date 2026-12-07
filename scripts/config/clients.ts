@@ -39,7 +39,7 @@ export const CLIENTS: ClientInfo[] = [
   { section: '02', group: 7, scheduleLabel: 'Vinyl Street', name: 'Vinyl Street', category: 'Record store',
     description: 'Local Fairfield record store (est. 2016) with new and used vinyl.', style: 'records', source: 'Group 7 submission, p. 3' },
   { section: '02', group: 8, scheduleLabel: 'Cosetta', name: 'Cosetta Pizzeria', category: 'Pizzeria',
-    description: 'Pizzeria — client details to be confirmed by the instructor.', style: 'pizzeria', source: 'Instructor manual override',
+    description: 'Pizzeria', style: 'pizzeria', source: 'Instructor manual override',
     override: 'Instructor override: client is Cosetta Pizzeria (schedule says "Cosetta"; the submission on file describes OHSELLA).' },
 ]
 

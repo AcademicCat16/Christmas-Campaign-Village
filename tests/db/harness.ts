@@ -67,6 +67,8 @@ export const SCHEDULE: Record<string, string[]> = {
   'fri-01': ['2241-01-g1', '2241-01-g2', '2241-01-g7'],
   'fri-02': ['2241-02-g3', '2241-02-g6', '2241-02-g7', '2241-02-g8'],
 }
+/** Default test time: Tuesday Dec 8 2026, 12:00 ET (the Tuesday presentation day). */
+export const TUESDAY_NOON = '2026-12-08T17:00:00Z'
 export const INSTRUCTOR_ID = '11111111-1111-4111-8111-111111111111'
 
 async function freePort(): Promise<number> {
@@ -94,6 +96,11 @@ export class TestDb {
     this.admin = await this.connect()
     await this.admin.query(SUPABASE_STANDINS)
     for (const f of MIGRATIONS) await this.admin.query(await readFile(f, 'utf8'))
+    // Test-only clock: the migrations route every time rule through _clock(); here it can be moved. Never in production.
+    await this.admin.query(`create table _test_clock (id int primary key, at timestamptz); insert into _test_clock values (1, null);
+      revoke all on _test_clock from anon, authenticated;
+      create or replace function _clock() returns timestamptz language sql stable set search_path = public as
+        $f$ select coalesce((select at from _test_clock where id = 1), now()) $f$;`)
     await this.seed()
   }
 
@@ -123,8 +130,14 @@ export class TestDb {
 
   async reset(): Promise<void> {
     await this.admin.query(`truncate ranking_entries, ranking_ballots, evaluations, attendance, ranking_exceptions, award_snapshots, audit_events`)
-    await this.admin.query(`update sessions set status='closed', opens_at=null, closes_at=null, blocked_reason=null`)
+    await this.admin.query(`update sessions set status='closed', opens_at=null, closes_at=null, blocked_reason=null, override_date=null, override_reason=null, override_by=null`)
     await this.admin.query(`update settings set reveal_at='2026-12-11T23:00:00Z', max_writes_per_hour=1000`)
+    await this.setClock(TUESDAY_NOON)
+  }
+
+  /** Move the server clock used by every session and reveal rule (null = real time). */
+  async setClock(iso: string | null): Promise<void> {
+    await this.admin.query(`update _test_clock set at = $1 where id = 1`, [iso])
   }
 
   async setStatus(session: string, status: string): Promise<void> {

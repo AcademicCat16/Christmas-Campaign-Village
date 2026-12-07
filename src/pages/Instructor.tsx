@@ -99,7 +99,22 @@ type Act = (fn: () => Promise<void>, ok: string) => Promise<void>
 
 function Sessions({ d, act }: { d: InstructorData; act: Act }) {
   const [sched, setSched] = useState<Record<string, { date: string; open: string; close: string }>>({})
-  const set = (id: string, status: RawStatus, word: string) => { if (confirm(`${word} "${d.sessions.find((s) => s.id === id)!.label}"?`)) void act(async () => (await backend()).setSessionStatus(id, status), `${word}: done.`) }
+  // The live server only allows open / pause / schedule on the session's own presentation date (Eastern). Anything else
+  // needs an explicit, reasoned override that the server records in the audit log.
+  const change = async (id: string, status: RawStatus, word: string, opensAt: string | null = null, closesAt: string | null = null) => {
+    const s = d.sessions.find((x) => x.id === id)!, b = await backend()
+    try { await b.setSessionStatus(id, status, opensAt, closesAt) } catch (e) {
+      if (!(e instanceof Error) || !/wrong_presentation_date/.test(e.message)) throw e
+      if (!confirm(`${s.label} is scheduled for ${s.day}. Ordinary controls cannot ${word.toLowerCase()} it on another date.
+
+Use an EXCEPTIONAL OVERRIDE? It applies to that one day only and is recorded in the audit log.`))
+        throw new Error('Not changed: a session can only be opened on its presentation date.', { cause: e })
+      const reason = (prompt('Reason for the override (recorded in the audit log):') ?? '').trim()
+      if (reason.length < 5) throw new Error('Not changed: an override needs a reason of at least 5 characters.', { cause: e })
+      await b.setSessionStatus(id, status, opensAt, closesAt, { reason })
+    }
+  }
+  const set = (id: string, status: RawStatus, word: string) => { if (confirm(`${word} "${d.sessions.find((s) => s.id === id)!.label}"?`)) void act(() => change(id, status, word), `${word}: done.`) }
   return (
     <div>
       {IS_DEMO && demoBackend() && (
@@ -113,7 +128,7 @@ function Sessions({ d, act }: { d: InstructorData; act: Act }) {
           </div>
         </div>
       )}
-      <p className="muted">Default: every session stays <strong>closed</strong> until you open it. “Upcoming” is a closed session before its date. Times are Eastern.</p>
+      <p className="muted">Default: every session stays <strong>closed</strong> until you open it. “Upcoming” is a closed session before its date. Times are Eastern.{!IS_DEMO && <> A session can be opened, paused or scheduled only on its own presentation date; left open, it closes itself at midnight.</>}</p>
       <div className="table-wrap"><table className="data">
         <thead><tr><th>Session</th><th>Date</th><th>Status</th><th>Presenting groups</th><th>Participants</th><th>Evaluations</th><th>Ballots</th><th>Controls</th></tr></thead>
         <tbody>{d.sessions.map((s) => {
@@ -136,7 +151,7 @@ function Sessions({ d, act }: { d: InstructorData; act: Act }) {
                   <label>Date<input type="date" value={sc.date} onChange={(e) => setSched({ ...sched, [s.id]: { ...sc, date: e.target.value } })} /></label>
                   <label>Opens (ET)<input type="time" value={sc.open} onChange={(e) => setSched({ ...sched, [s.id]: { ...sc, open: e.target.value } })} /></label>
                   <label>Closes (ET)<input type="time" value={sc.close} onChange={(e) => setSched({ ...sched, [s.id]: { ...sc, close: e.target.value } })} /></label>
-                  <button type="button" className="btn small" onClick={() => { const o = easternToUtc(sc.date, sc.open), c = easternToUtc(sc.date, sc.close); if (c <= o) { alert('Closing time must be after opening time.'); return } if (confirm(`Schedule ${s.label}: ${formatET(o)} → ${formatET(c)}?`)) void act(async () => (await backend()).setSessionStatus(s.id, 'scheduled', o, c), 'Schedule saved.') }}>Save schedule</button>
+                  <button type="button" className="btn small" onClick={() => { const o = easternToUtc(sc.date, sc.open), c = easternToUtc(sc.date, sc.close); if (c <= o) { alert('Closing time must be after opening time.'); return } if (confirm(`Schedule ${s.label}: ${formatET(o)} → ${formatET(c)}?`)) void act(() => change(s.id, 'scheduled', 'Schedule', o, c), 'Schedule saved.') }}>Save schedule</button>
                 </details>
                 <details><summary>Block / unblock…</summary>
                   <BlockForm current={s.blockedReason ?? ''} onSave={(r) => void act(async () => (await backend()).setSessionBlock(s.id, r), r ? 'Session blocked.' : 'Session unblocked.')} />
