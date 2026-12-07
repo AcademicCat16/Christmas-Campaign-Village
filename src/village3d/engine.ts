@@ -358,10 +358,10 @@ export class VillageEngine {
       raf = requestAnimationFrame(() => this.setHover(this.pickAt(e.clientX, e.clientY)))
     })
     el.addEventListener('pointerleave', () => this.setHover(null))
-    el.addEventListener('pointerdown', (e) => { this.down = { x: e.clientX, y: e.clientY, t: performance.now() } })
+    el.addEventListener('pointerdown', (e) => { this.down = { x: e.clientX, y: e.clientY, t: e.timeStamp } })
     el.addEventListener('pointerup', (e) => {
       const d = this.down; this.down = null
-      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 700) return
+      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || e.timeStamp - d.t > 700) return // input timestamps: robust to slow frames
       const id = this.pickAt(e.clientX, e.clientY)
       if (id) this.opts.onPick(id)
     })
