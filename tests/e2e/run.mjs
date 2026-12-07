@@ -302,9 +302,10 @@ await t('group and tree selection still work after rotating (labels and the 3-D 
   for (const [id, name] of [['2241-01-g3', 'Group 3'], ['2241-01-g6', 'Group 6']]) {
     const pt = await v(p, `projectBody(${JSON.stringify(id)})`)
     assert.ok(pt && pt.visible, `${id} is on screen`)
-    const under = await p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, pt)
-    if (under === 'CANVAS') await p.mouse.click(pt.x, pt.y)
-    else { console.log(`   note: ${id} body covered by ${under}; clicking its label`); await p.locator(`.v3d-label[data-group="${id}"]`).click() }
+    // the label sits on the roof; scan down the facade for the first point where the canvas itself is under the pointer
+    const y = await p.evaluate(({ x, y }) => { for (let dy = 0; dy <= 160; dy += 8) if (document.elementFromPoint(x, y + dy)?.tagName === 'CANVAS') return y + dy; return null }, pt)
+    assert.ok(y !== null, `${id}: part of the building is not covered by a label`)
+    await p.mouse.click(pt.x, y)
     await p.getByRole('dialog', { name: new RegExp(name) }).waitFor()
     await submitOne(p)
     await p.getByRole('button', { name: 'Back to the village' }).click()
